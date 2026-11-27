@@ -1,14 +1,34 @@
 # Qlik Cloud setup: Meadowvale supply chain demo
 
-## 1. Data connection
+## Choose your data option
+
+There are two ways to get the data into Qlik Cloud. Both give the same field names, so the master items, sheets, question bank and Qlik Answers work the same either way.
+
+| | **Option A: Files only (no database)** | **Option B: SQL (MySQL database)** |
+|---|---|---|
+| Data | The 11 Parquet files in the Core Demo Dataset, or `python build_all.py --csv-only` | `python build_all.py` loads a MySQL server |
+| Load script | **`load_script_files.qvs`** | **`load_script_mysql.qvs`** |
+| Connection | None. Upload the files to a space and set `vDataPath` | A MySQL data connection called `MySQL_Meadowvale` |
+| Best for | Students, workshops, quick setup | Showing a live, refreshable source |
+
+The Demo App (.qvf) ships with the **SQL** script. For the files option, import the app, then replace its script with `load_script_files.qvs` in the Data load editor.
+
+## 1. Data source
+
+**Option A: Files only**
+
+1. Upload the 11 Parquet files from `core-demo-dataset.zip` to a space (for example *Supply Chain Retail - Data*).
+2. At the top of `load_script_files.qvs`, set `vDataPath` to `'lib://<Space name>:DataFiles/'`, or to `'lib://DataFiles/'` for your personal space.
+
+**Option B: SQL (MySQL)**
 
 1. In the space where the app will live, create a data connection with the **MySQL** connector, pointing at the server that holds `meadowvale_supply_chain`.
-2. Name it **MySQL_Meadowvale**. If you use another name, change the `LIB CONNECT TO` line in `load_script.qvs`; in a shared space it reads `'SpaceName:MySQL_Meadowvale'`.
+2. Name it **MySQL_Meadowvale**. If you use another name, change the `LIB CONNECT TO` line in `load_script_mysql.qvs`. In a shared space it reads `'SpaceName:MySQL_Meadowvale'`.
 3. Qlik Cloud has to reach the server: use a public endpoint with Qlik Cloud's IP addresses allow-listed, or a Qlik Data Gateway (Direct Access) for a server on your network.
 
 ## 2. App
 
-1. Create an app and paste `load_script.qvs` into the data load editor (the `///$tab` lines become separate tabs).
+1. Import the Demo App .qvf, or create a new app. Paste the load script for your option (`load_script_files.qvs` or `load_script_mysql.qvs`) into the Data load editor. The `///$tab` lines become separate tabs.
 2. Reload. It loads about 2.6 million fact rows and takes a minute or two.
 
 ### Data model

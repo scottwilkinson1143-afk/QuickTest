@@ -3,12 +3,12 @@
 ## 1. Data connection
 
 1. In the space where the app will live, create a data connection with the **MySQL** connector, pointing at the server that holds `meadowvale_supply_chain`.
-2. Name it **MySQL_Meadowvale**. If you use another name, change the `LIB CONNECT TO` line in `load_script.qvs`; in a shared space it reads `'SpaceName:MySQL_Meadowvale'`.
+2. Name it **MySQL_Meadowvale**. If you use another name, change the `LIB CONNECT TO` line in `load_script_mysql.qvs`; in a shared space it reads `'SpaceName:MySQL_Meadowvale'`.
 3. Qlik Cloud has to reach the server: use a public endpoint with Qlik Cloud's IP addresses allow-listed, or a Qlik Data Gateway (Direct Access) for a server on your network.
 
 ## 2. App
 
-1. Create an app and paste `load_script.qvs` into the data load editor (the `///$tab` lines become separate tabs).
+1. Create an app and paste the load script for your option into the data load editor: `load_script_mysql.qvs` for the SQL option, or `load_script_files.qvs` for the files-only option (the `///$tab` lines become separate tabs).
 2. Reload. It loads about 2.6 million fact rows and takes a minute or two.
 
 ### Data model

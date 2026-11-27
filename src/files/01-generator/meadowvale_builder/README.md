@@ -26,7 +26,7 @@ No database and no `.env` are needed. The views are built with DuckDB, a databas
 | `output/data/` | The 14 tables and the 5 views as CSV (about 1.1 GB in total; `vw_fact_supply_chain.csv` is about 315 MB) |
 | `output/parquet/` | The same 19 tables and views as Parquet: about 100 MB in total, typed, and much quicker to upload. **Recommended for Qlik Cloud** |
 | `output/knowledge_base/`, `question_bank.*`, `DATASET_SUMMARY.md` | The same documents as the MySQL build, written from the same figures |
-| `output/qlik/load_script.qvs` | The Qlik load script, reading the Parquet files instead of a MySQL connection. Upload the files to a space and set `vDataPath` at the top of the script. `load_script_mysql.qvs` is the database version |
+| `output/qlik/load_script_files.qvs` | The Qlik load script for the **files-only** option, reading the Parquet files instead of a MySQL connection. Upload the files to a space and set `vDataPath` at the top of the script. `load_script_mysql.qvs`, the **SQL** version, is written alongside it |
 
 Using the same seed, the CSV-only build produces the same data as the MySQL build. Its five views have the same columns and the same column totals. Two documented figures differ by 0.1 point (North DC outage availability 30.5% rather than 30.4%; South heatwave availability 88.2% rather than 88.1%), and the Midlands what-if differs by £1, because MySQL rounds intermediate divisions to 4 decimal places. The CSV-only figures match what Qlik calculates.
 

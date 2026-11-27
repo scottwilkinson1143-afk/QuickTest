@@ -41,7 +41,7 @@
   .hero{background:linear-gradient(135deg,var(--dark) 0%,#173a2c 60%,var(--green-dark) 130%);color:#fff;padding:64px 0 56px}
   .hero .eyebrow{display:inline-flex;gap:8px;align-items:center;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:#bfe8cf;font-weight:600}
   .badge{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:999px}
-  .badge.internal{background:#ffd27a;color:#4a2f00}
+  .badge.internal{background:#bfe8cf;color:#0d4a28}
   .hero h1{font-size:clamp(2rem,4vw,3rem);margin:14px 0 12px;max-width:820px}
   .hero p.lead{font-size:1.15rem;color:#d7e9df;max-width:760px;margin:0 0 28px}
   .hero .cta{display:flex;gap:12px;flex-wrap:wrap}
@@ -154,9 +154,9 @@
 
 <div class="hero" id="top">
   <div class="wrap">
-    <span class="eyebrow"><span class="badge internal">Internal – Qlik only</span> University session kit</span>
+    <span class="eyebrow"><span class="badge internal">For lecturers &amp; students</span> University session kit</span>
     <h1>Supply Chain Data, AI &amp; Analytics</h1>
-    <p class="lead">Everything you need to run the Qlik Academic Program session on your own tenant: <strong>Meadowvale Grocers</strong>, a made-up UK grocer with two years of supply chain data, its storylines, the decks, the demo app, and the data generator that builds it all.</p>
+    <p class="lead">Everything you need to run, or follow, the Qlik Academic Program session on your own Qlik Cloud tenant: <strong>Meadowvale Grocers</strong>, a made-up UK grocer with two years of supply chain data, its storylines, the decks, the demo app, and the data generator that builds it all.</p>
     <div class="cta">
       <a class="btn primary" href="#start">Get started</a>
       <a class="btn ghost" href="#materials">Browse materials</a>
@@ -182,7 +182,7 @@
     <p class="intro">Four steps from zero to a working demo. Allow about an hour the first time, most of it uploading files and reloading the app.</p>
     <div class="grid g4">
       <div class="card step"><span class="n">1</span><h3>Check your tenant</h3><p>You need a Qlik Cloud tenant with Qlik Answers and Qlik Predict, plus the <strong>Data Product Manager</strong> and <strong>Shared Space Creator</strong> roles. Test with a non-admin account before the session.</p></div>
-      <div class="card step"><span class="n">2</span><h3>Choose a data option</h3><p>Use the <strong>ready-made Parquet files</strong> (quickest), or run the generator to load <strong>MySQL</strong> for a live source. <a href="#data">Compare the options</a>.</p></div>
+      <div class="card step"><span class="n">2</span><h3>Choose a data option</h3><p><strong>Option A, files only:</strong> upload the ready-made Parquet files, with no database needed. <strong>Option B, SQL:</strong> load a MySQL database with the generator. Each option has its own load script. <a href="#data">Compare the options</a>.</p></div>
       <div class="card step"><span class="n">3</span><h3>Build the spaces</h3><p>Create the four spaces and upload the files into each. The <a href="#spaces">space blueprint</a> says what goes where, and the <a href="#claude">Claude pack</a> can do most of the rest for you.</p></div>
       <div class="card step"><span class="n">4</span><h3>Rehearse the session</h3><p>Read the deck and the hands-on demo script, then check Qlik Answers against the <a href="files/06-guides/question_bank.md">question bank</a>, which lists the expected answers.</p></div>
     </div>
@@ -193,37 +193,53 @@
 <section id="data">
   <div class="wrap">
     <h2>Choose your data option</h2>
-    <p class="intro">The generator makes the same Meadowvale data either way (with the default seed <code>20261022</code>), so the decks, documents and question bank match whichever you pick.</p>
+    <p class="intro">There are two ways to get the Meadowvale data into Qlik Cloud: <strong>Option A, files only</strong>, with no database, or <strong>Option B, SQL</strong>, with a MySQL database. Both load the same model with the same field names, so the app, master items, decks, question bank and Qlik Answers work the same whichever you pick. Only the load script is different.</p>
     <div class="grid g2">
       <div class="card mode">
-        <h3>Files: Parquet or CSV <span class="rec">Recommended</span></h3>
-        <p>Upload the files straight into a Qlik Cloud space. No database needed.</p>
-        <ul>
-          <li><strong>Fastest:</strong> use the pre-built Parquet files in this kit (<a href="files/02-data/core-demo-dataset.zip">Core Demo Dataset zip</a>). No Python needed.</li>
-          <li><strong>Or generate your own</strong> with <code>--csv-only</code>. It takes about 2½ minutes, writes CSV (~1.1 GB) and Parquet (~100 MB), and builds the views with DuckDB.</li>
-          <li>Best for workshops, quick setup and the hands-on build.</li>
-          <li>The data stays static until you regenerate it.</li>
-        </ul>
+        <h3>Option A · Files only <span class="rec">Recommended for students</span></h3>
+        <p>No database and no Python. Upload the Parquet files to a space and reload.</p>
+        <ol style="color:var(--ink-2);margin:.75rem 0 0;padding-left:1.2rem">
+          <li>Download the <a href="files/02-data/core-demo-dataset.zip">Core Demo Dataset (zip, 33 MB)</a> and unzip it.</li>
+          <li>Upload the 11 <code>.parquet</code> files to a space, e.g. <em>Supply Chain Retail - Data</em>.</li>
+          <li>Import the <a href="files/04-app/Supply%20Chain%20Retail%20-%20Demo%20App.qvf">Demo App</a>, or create a new app.</li>
+          <li>In the Data load editor, replace the script with <a href="files/04-app/load_script_files.qvs"><strong>load_script_files.qvs</strong></a>.</li>
+          <li>Set <code>vDataPath</code> at the top to <code>'lib://&lt;Space name&gt;:DataFiles/'</code>, then reload.</li>
+        </ol>
+        <p style="font-size:.9rem">To make your own variant of the files, run the generator with <code>--csv-only</code>. It writes CSV and Parquet, builds the views with DuckDB, and takes about 2½ minutes.</p>
 <pre class="cmd"><span class="c"># optional: regenerate the files yourself</span>
 pip install -r requirements.txt
 python build_all.py --csv-only</pre>
       </div>
       <div class="card mode">
-        <h3>MySQL database</h3>
-        <p>Load a live, governed source into MySQL. Qlik Cloud then connects to it through a data connection.</p>
-        <ul>
-          <li>Needs MySQL 5.7.7+ or 8.0 (or MariaDB 10.6+) that Qlik Cloud can reach. Use a public endpoint with Qlik's IP addresses allow-listed, or a Data Gateway. An Azure VM works well.</li>
-          <li>Set your connection details with <code>DBSetup.bat</code> (Windows) or <code>.env</code>. A full load takes about 5 minutes.</li>
-          <li>Create a Qlik data connection called <code>MySQL_Meadowvale</code> and use <code>load_script_mysql.qvs</code>.</li>
-          <li>Best for showing a refreshable source behind the data product.</li>
-        </ul>
+        <h3>Option B · SQL (MySQL)</h3>
+        <p>The generator loads a MySQL database, and Qlik Cloud reads it live through a data connection.</p>
+        <ol style="color:var(--ink-2);margin:.75rem 0 0;padding-left:1.2rem">
+          <li>Have a MySQL 5.7.7+ or 8.0 server (or MariaDB 10.6+) that Qlik Cloud can reach. An Azure VM works well.</li>
+          <li>Download the <a href="files/01-generator/meadowvale_builder.zip">generator</a>, fill in <code>DBSetup.bat</code> (Windows) or <code>.env</code>, and run it. It takes about 5 minutes.</li>
+          <li>In Qlik Cloud, create a MySQL data connection called <code>MySQL_Meadowvale</code>.</li>
+          <li>Import the <a href="files/04-app/Supply%20Chain%20Retail%20-%20Demo%20App.qvf">Demo App</a>. It already uses the SQL script. Or paste <a href="files/04-app/load_script_mysql.qvs"><strong>load_script_mysql.qvs</strong></a> into a new app.</li>
+          <li>Check the <code>LIB CONNECT TO</code> line matches your connection name, then reload.</li>
+        </ol>
+        <p style="font-size:.9rem">Use this option to show a refreshable source behind the data product, or the MySQL helper views over MCP.</p>
 <pre class="cmd"><span class="c">REM Windows: edit DBSetup.bat first, then in the same window</span>
 DBSetup.bat
 pip install -r requirements.txt
 python build_all.py</pre>
       </div>
     </div>
-    <div class="note"><strong>Never share real credentials.</strong> The <code>DBSetup.bat</code> and <code>.env.example</code> in this kit only contain placeholders. After you add your own host, username and password, don't put the file back on OneDrive or SharePoint.</div>
+    <div class="scroll" style="margin-top:20px">
+    <table class="tbl">
+      <thead><tr><th></th><th>Option A · Files only</th><th>Option B · SQL (MySQL)</th></tr></thead>
+      <tbody>
+        <tr><td>Load script</td><td><a href="files/04-app/load_script_files.qvs">load_script_files.qvs</a></td><td><a href="files/04-app/load_script_mysql.qvs">load_script_mysql.qvs</a> (already in the Demo App)</td></tr>
+        <tr><td>Data source</td><td>11 Parquet files uploaded to a space</td><td>MySQL database <code>meadowvale_supply_chain</code></td></tr>
+        <tr><td>Qlik connection</td><td>None. Set <code>vDataPath</code> instead</td><td>MySQL data connection <code>MySQL_Meadowvale</code></td></tr>
+        <tr><td>Needs Python</td><td>No (only if you regenerate)</td><td>Yes, to run the generator</td></tr>
+        <tr><td>Needs a database</td><td>No</td><td>Yes, MySQL or MariaDB that Qlik Cloud can reach</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="note"><strong>Never share real credentials.</strong> The <code>DBSetup.bat</code> and <code>.env.example</code> in this kit only contain placeholders. Once you've added your own host, username and password, don't share the file or commit it to a repository.</div>
   </div>
 </section>
 
@@ -304,7 +320,7 @@ python build_all.py</pre>
 <section id="claude">
   <div class="wrap">
     <h2>Set up with Claude</h2>
-    <p class="intro">With the Qlik MCP server connected to your own tenant, the corporate Claude can do most of the setup for you: dataset descriptions, data products, glossary, master items, sheets and checks. Add the context files to a Claude Project, then start with the prompt below.</p>
+    <p class="intro">With the Qlik MCP server connected to your own tenant, Claude (or another MCP-capable AI assistant) can do most of the setup for you: dataset descriptions, data products, glossary, master items, sheets and checks. Add the context files to a Claude Project, then start with the prompt below.</p>
     <div class="grid g2">
       <div>
         <div class="card">
@@ -352,7 +368,8 @@ Work one step at a time and confirm with me before you create or change anything
 <section id="faq">
   <div class="wrap">
     <h2>FAQ &amp; troubleshooting</h2>
-    <details class="faq"><summary>Can I share this kit with lecturers or students?</summary><p>No, this kit is for Qlik staff only. You can show the materials in a session and point students to the public Qlik Academic Program resources. The deck's links to the generator and hands-on dataset should go to a location you're allowed to share.</p></details>
+    <details class="faq"><summary>Who can use this kit?</summary><p>Anyone running or following the session: Qlik staff, university lecturers and students. Lecturers can reuse the decks, data and exercises in their own teaching. All the data is synthetic, and Meadowvale Grocers is a fictional company.</p></details>
+    <details class="faq"><summary>Which load script do I use?</summary><p>Use <a href="files/04-app/load_script_files.qvs">load_script_files.qvs</a> if you uploaded the Parquet files (Option A), and <a href="files/04-app/load_script_mysql.qvs">load_script_mysql.qvs</a> if you loaded MySQL (Option B). The Demo App comes with the MySQL script, so for Option A replace it in the Data load editor and set <code>vDataPath</code>.</p></details>
     <details class="faq"><summary>DBSetup.bat shows errors when I run it</summary><p>Run it from Command Prompt, not PowerShell, and run <code>python build_all.py</code> in the same window afterwards. The environment variables only last for that window. Keep the quotes around each value, e.g. <code>SET "MYSQL_PASSWORD=..."</code>, because characters like <code>&lt;</code> or <code>&amp;</code> break unquoted <code>SET</code> lines.</p></details>
     <details class="faq"><summary>The build can't reach my MySQL server</summary><ul><li>Check that port 3306 is open in the Azure NSG for your IP address and Qlik Cloud's outbound IPs.</li><li>Check MySQL's <code>bind-address</code> isn't <code>127.0.0.1</code>.</li><li>For TLS problems, try <code>MYSQL_SSL=auto</code> first.</li></ul></details>
     <details class="faq"><summary>The trust score on vw_fact_supply_chain is low. Is something wrong?</summary><p>No, that's expected and makes a good talking point. The unified fact table stacks Store, DC and Purchase Order rows, so the store and sales columns are empty on DC and PO rows. The <code>fact_source</code> column tells you which kind each row is.</p></details>
@@ -367,7 +384,7 @@ Work one step at a time and confirm with me before you create or change anything
   <div class="wrap">
     <span>Owner: Scott Wilkinson · Qlik Pre-Sales</span>
     <span>Kit version: November 2026 · Data to 30 Sep 2026 · Seed 20261022</span>
-    <span>Internal use only. Meadowvale Grocers is a fictional company.</span>
+    <span>Meadowvale Grocers is a fictional company, and all data is synthetic.</span>
   </div>
 </footer>
 
@@ -396,11 +413,11 @@ const MATERIALS = [
   { cat:"data", title:"Data model & supporting docs", meta:"README, model guide, diagram", desc:"The Qlik data model explained: keys, grain and the stacked fact table, with a diagram you can use on a slide.",
     tags:["Reference"], main:{label:"Download all (zip)", href:"files/02-data/supporting-documents.zip"},
     files:["meadowvale-qlik-data-model.md","README.md","master_items.json","meadowvale-data-model-diagram.png"], base:"files/02-data/core-demo-dataset/supporting-documents/" },
-  { cat:"app", title:"Supply Chain Retail – Demo App", meta:".qvf · 36 MB", desc:"The finished analytics app, with a what-if outage sheet. Import it into the Supply Chain - Retail space and reload it against your data.",
+  { cat:"app", title:"Supply Chain Retail – Demo App", meta:".qvf · 36 MB", desc:"The finished analytics app, with a what-if outage sheet. It ships with the SQL (MySQL) load script. For the files-only option, replace the script with load_script_files.qvs after importing.",
     tags:["Qlik Sense"], main:{label:"Download .qvf", href:"files/04-app/Supply%20Chain%20Retail%20-%20Demo%20App.qvf"} },
-  { cat:"app", title:"Qlik setup guide & scripts", meta:"Setup guide, 2 load scripts, master items", desc:"Step-by-step Qlik Cloud setup covering the connection, app, master items (47 measures, 26 dimensions), what-if sheet, Qlik Answers and MCP.",
+  { cat:"app", title:"Qlik setup guide & load scripts", meta:"Setup guide, files + SQL load scripts, master items", desc:"Step-by-step Qlik Cloud setup for both data options, plus the two load scripts: load_script_files.qvs (files only) and load_script_mysql.qvs (SQL). Also covers master items (47 measures, 26 dimensions), the what-if sheet, Qlik Answers and MCP.",
     tags:["Files mode","MySQL mode"], main:{label:"Open setup guide", href:"files/04-app/QLIK_SETUP.md"},
-    files:["QLIK_SETUP.md","load_script.qvs","load_script_mysql.qvs","master_items.json","master_items.csv"], base:"files/04-app/" },
+    files:["QLIK_SETUP.md","load_script_files.qvs","load_script_mysql.qvs","master_items.json","master_items.csv"], base:"files/04-app/" },
   { cat:"app", title:"Meadowvale theme & backgrounds", meta:"Theme extension + 2 images", desc:"The Meadowvale Grocers app theme (upload it as an extension), plus the sheet and title backgrounds.",
     tags:["Branding"], main:{label:"Download theme", href:"files/01-generator/meadowvale_builder/Theme%20and%20Backgrounds/meadowvale-grocers-theme.zip"},
     files:["meadowvale-grocers-theme.zip","meadowvale-sheet-background.png","meadowvale-title-background.png"], base:"files/01-generator/meadowvale_builder/Theme and Backgrounds/" },

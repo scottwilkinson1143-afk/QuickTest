@@ -184,13 +184,13 @@ def main():
 
     # ---------------------------------------------------------------- 7. documents
     n += 1; step(n, total, "Writing documents")
-    qvs = open(os.path.join(PKG, "qlik", "load_script.qvs"), encoding="utf-8").read().replace(db.DEFAULT_DB, cfg.database)
-    write_documents(F, conn, out, a, qvs,
+    qvs = open(os.path.join(PKG, "qlik", "load_script_mysql.template.qvs"), encoding="utf-8").read().replace(db.DEFAULT_DB, cfg.database)
+    write_documents(F, conn, out, a, qvs, "load_script_mysql.qvs",
                     f"loaded into `{cfg.database}` on {cfg.host} (MySQL {info['version']})")
     print(f"\nDone in {fmt_s(time.time() - t0)}. Output: {out}")
 
 
-def write_documents(F, conn, out, a, qvs, source_text, extra_qlik=None):
+def write_documents(F, conn, out, a, qvs, qvs_name, source_text, extra_qlik=None):
     kb_dir = os.path.join(out, "knowledge_base")
     if os.path.isdir(kb_dir):
         shutil.rmtree(kb_dir)
@@ -201,7 +201,7 @@ def write_documents(F, conn, out, a, qvs, source_text, extra_qlik=None):
     qdir = os.path.join(out, "qlik")
     os.makedirs(qdir, exist_ok=True)
     subprocess.run([sys.executable, os.path.join(PKG, "qlik", "build_master_items.py"), qdir], check=True, capture_output=True)
-    open(os.path.join(qdir, "load_script.qvs"), "w", encoding="utf-8").write(qvs)
+    open(os.path.join(qdir, qvs_name), "w", encoding="utf-8").write(qvs)
     for name, text in (extra_qlik or {}).items():
         open(os.path.join(qdir, name), "w", encoding="utf-8").write(text)
     write_setup(F, os.path.join(qdir, "QLIK_SETUP.md"))
@@ -273,8 +273,8 @@ def main_csv(a):
                                              else "skipped (pip install scikit-learn to include it)"))
 
     n += 1; step(n, total, "Writing documents")
-    mysql_qvs = open(os.path.join(PKG, "qlik", "load_script.qvs"), encoding="utf-8").read()
-    write_documents(F, conn, out, a, files_load_script(mysql_qvs),
+    mysql_qvs = open(os.path.join(PKG, "qlik", "load_script_mysql.template.qvs"), encoding="utf-8").read()
+    write_documents(F, conn, out, a, files_load_script(mysql_qvs), "load_script_files.qvs",
                     "as CSV and Parquet files (no database; views built with DuckDB)",
                     extra_qlik={"load_script_mysql.qvs": mysql_qvs})
     print(f"\nDone in {fmt_s(time.time() - t0)}. Output: {out}")
