@@ -1,0 +1,255 @@
+///$tab Main
+// =====================================================================================
+// Meadowvale Grocers - Retail Supply Chain (Fresh Produce & Chilled Dairy)
+// Source: Parquet files from build_all.py --csv-only
+// Model: one concatenated fact table (Store / DC / Purchase Order rows) around shared
+//        dimensions, plus an island table for the what-if outage scenario.
+// =====================================================================================
+SET ThousandSep=',';
+SET DecimalSep='.';
+SET MoneyThousandSep=',';
+SET MoneyDecimalSep='.';
+SET MoneyFormat='£#,##0.00;-£#,##0.00';
+SET TimeFormat='hh:mm:ss';
+SET DateFormat='YYYY-MM-DD';
+SET TimestampFormat='YYYY-MM-DD hh:mm:ss';
+SET FirstWeekDay=0;
+SET BrokenWeeks=0;
+SET ReferenceDay=4;
+SET FirstMonthOfYear=1;
+SET CollationLocale='en-GB';
+SET MonthNames='Jan;Feb;Mar;Apr;May;Jun;Jul;Aug;Sep;Oct;Nov;Dec';
+SET DayNames='Mon;Tue;Wed;Thu;Fri;Sat;Sun';
+SET NullInterpret='';
+
+// Folder holding the Parquet files from output/parquet. In Qlik Cloud, upload them to a space and use
+// 'lib://<Space name>:DataFiles/' (or 'lib://DataFiles/' for your personal space).
+SET vDataPath = 'lib://DataFiles/';
+
+///$tab Mappings
+Map_UnitCost:     MAPPING LOAD product_id, unit_cost;   LOAD * FROM [$(vDataPath)dim_product.parquet] (parquet);
+Map_StoreDC:      MAPPING LOAD store_id, dc_id;         LOAD * FROM [$(vDataPath)dim_store.parquet] (parquet);
+Map_StoreRegion:  MAPPING LOAD store_id, region;        LOAD * FROM [$(vDataPath)dim_store.parquet] (parquet);
+Map_Temp:         MAPPING LOAD Text(Date(date_key)) & '|' & region, max_temp_c;
+                  LOAD * FROM [$(vDataPath)fact_weather_day.parquet] (parquet);
+Map_TempAnomaly:  MAPPING LOAD Text(Date(date_key)) & '|' & region, temp_anomaly_c;
+                  LOAD * FROM [$(vDataPath)fact_weather_day.parquet] (parquet);
+Map_EventName:    MAPPING LOAD event_id, event_name;    LOAD * FROM [$(vDataPath)dim_event.parquet] (parquet);
+
+///$tab Facts
+// ---------- Store rows: one per store x product x day
+Facts:
+LOAD
+    'Store'                                   AS [Fact Source],
+    Date(date_key)                            AS Date,
+    store_id                                  AS StoreID,
+    ApplyMap('Map_StoreDC', store_id)         AS DCID,
+    product_id                                AS ProductID,
+    store_open_flag                           AS [Store Open Flag],
+    forecast_units                            AS [Forecast Units],
+    demand_units                              AS [Demand Units],
+    units_sold                                AS [Units Sold],
+    lost_units                                AS [Lost Units],
+    selling_price                             AS [Selling Price],
+    sales_value                               AS [Sales Value],
+    lost_sales_value                          AS [Lost Sales Value],
+    units_sold * ApplyMap('Map_UnitCost', product_id, 0) AS [Cost of Sales],
+    opening_stock                             AS [Store Opening Stock],
+    delivered_units                           AS [Store Delivered Units],
+    ordered_units                             AS [Store Ordered Units],
+    inbound_units                             AS [Store Inbound Units],
+    waste_units                               AS [Store Waste Units],
+    waste_cost                                AS [Store Waste Cost],
+    closing_stock                             AS [Store Closing Stock],
+    If(Len(promo_id) > 0, promo_id)           AS PromoID,
+    on_promo_flag                             AS [On Promo Flag],
+    oos_flag                                  AS [OOS Flag],
+    ApplyMap('Map_Temp', Text(Date(date_key)) & '|' & ApplyMap('Map_StoreRegion', store_id), Null())        AS [Max Temp C],
+    ApplyMap('Map_TempAnomaly', Text(Date(date_key)) & '|' & ApplyMap('Map_StoreRegion', store_id), Null()) AS [Temp Anomaly C];
+LOAD * FROM [$(vDataPath)fact_store_day.parquet] (parquet);
+
+// ---------- DC rows: one per DC x product x day
+Concatenate (Facts)
+LOAD
+    'DC'                                      AS [Fact Source],
+    Date(date_key)                            AS Date,
+    dc_id                                     AS DCID,
+    product_id                                AS ProductID,
+    opening_stock                             AS [DC Opening Stock],
+    received_units                            AS [DC Received Units],
+    store_order_units                         AS [DC Store Order Units],
+    dispatched_units                          AS [DC Dispatched Units],
+    waste_units                               AS [DC Waste Units],
+    waste_cost                                AS [DC Waste Cost],
+    closing_stock                             AS [DC Closing Stock],
+    on_order_units                            AS [DC On Order Units],
+    dc_operational_flag                       AS [DC Operational Flag];
+LOAD * FROM [$(vDataPath)fact_dc_day.parquet] (parquet);
+
+// ---------- Purchase order rows: one per PO line, dated by PROMISED delivery date
+Concatenate (Facts)
+LOAD
+    'Purchase Order'                          AS [Fact Source],
+    Date(promised_date)                       AS Date,
+    dc_id                                     AS DCID,
+    product_id                                AS ProductID,
+    po_number                                 AS [PO Number],
+    po_line                                   AS [PO Line],
+    1                                         AS [PO Line Count],
+    Date(order_date)                          AS [PO Order Date],
+    Date(promised_date)                       AS [PO Promised Date],
+    If(Len(actual_delivery_date) > 0, Date(actual_delivery_date)) AS [PO Actual Delivery Date],
+    qty_ordered                               AS [PO Qty Ordered],
+    qty_received                              AS [PO Qty Received],
+    delay_days                                AS [PO Delay Days],
+    on_time_flag                              AS [On Time Flag],
+    in_full_flag                              AS [In Full Flag],
+    otif_flag                                 AS [OTIF Flag],
+    status                                    AS [PO Status],
+    line_value                                AS [PO Ordered Value],
+    received_value                            AS [PO Received Value],
+    If(Len(event_id) > 0, ApplyMap('Map_EventName', event_id)) AS [PO Disruption Event];
+LOAD * FROM [$(vDataPath)fact_purchase_order_line.parquet] (parquet);
+
+///$tab Dimensions
+Calendar:
+LOAD
+    Date(date_key)                            AS Date,
+    year                                      AS Year,
+    quarter                                   AS Quarter,
+    year_quarter                              AS [Year Quarter],
+    Dual(month_name, month_num)               AS Month,
+    Date(MonthStart(date_key), 'MMM YYYY')    AS [Year Month],
+    Date(week_start_date)                     AS [Week Starting],
+    iso_week                                  AS [ISO Week],
+    Dual(day_name, day_of_week_num)           AS [Day of Week],
+    If(is_weekend = 1, 'Weekend', 'Weekday')  AS [Weekday or Weekend],
+    If(Len(holiday_name) > 0, holiday_name)   AS [Holiday],
+    season                                    AS Season,
+    If(is_christmas_peak = 1, 'Yes', 'No')    AS [Christmas Peak],
+    If(Len(event_id) > 0, event_id)           AS EventID,
+    financial_year                            AS [Financial Year];
+LOAD * FROM [$(vDataPath)dim_date.parquet] (parquet);
+
+Events:
+LOAD
+    event_id                                  AS EventID,
+    event_name                                AS [Event Name],
+    event_type                                AS [Event Type],
+    Date(start_date)                          AS [Event Start Date],
+    If(Len(end_date) > 0, Date(end_date))     AS [Event End Date],
+    duration_days                             AS [Event Duration Days],
+    status                                    AS [Event Status],
+    severity                                  AS [Event Severity],
+    affected_region                           AS [Event Affected Region],
+    affected_category                         AS [Event Affected Category],
+    description                               AS [Event Description];
+LOAD * FROM [$(vDataPath)dim_event.parquet] (parquet);
+
+Stores:
+LOAD
+    store_id                                  AS StoreID,
+    store_name                                AS [Store Name],
+    town                                      AS [Store Town],
+    region                                    AS Region,
+    store_format                              AS [Store Format],
+    GeoMakePoint(latitude, longitude)         AS [Store Location],
+    sales_area_sqft                           AS [Store Sales Area Sq Ft],
+    opened_year                               AS [Store Opened Year],
+    store_cover_policy_days                   AS [Store Cover Policy Days],
+    ranged_products                           AS [Store Ranged Products];
+LOAD * FROM [$(vDataPath)dim_store.parquet] (parquet);
+
+DCs:
+LOAD
+    dc_id                                     AS DCID,
+    dc_name                                   AS [DC Name],
+    town                                      AS [DC Town],
+    region                                    AS [DC Region],
+    GeoMakePoint(latitude, longitude)         AS [DC Location],
+    safety_stock_days                         AS [DC Safety Stock Days (to Jan 2026)],
+    safety_stock_days_from_2026_01_05         AS [DC Safety Stock Days (from Jan 2026)],
+    lean_policy_note                          AS [DC Policy Note];
+LOAD * FROM [$(vDataPath)dim_dc.parquet] (parquet);
+
+Products:
+LOAD
+    product_id                                AS ProductID,
+    sku                                       AS SKU,
+    product_name                              AS Product,
+    product_line                              AS [Product Line],
+    category                                  AS Category,
+    subcategory                               AS Subcategory,
+    pack_size                                 AS [Pack Size],
+    pack_type                                 AS [Pack Type],
+    supplier_id                               AS SupplierID,
+    shelf_life_days                           AS [Shelf Life Days],
+    case_pack                                 AS [Case Pack],
+    unit_price                                AS [Regular Price],
+    unit_cost                                 AS [Unit Cost],
+    If(is_imported = 1, 'Imported', 'UK sourced')            AS [Sourcing],
+    If(temperature_sensitive = 1, 'Yes', 'No')               AS [Temperature Sensitive];
+LOAD * FROM [$(vDataPath)dim_product.parquet] (parquet);
+
+Suppliers:
+LOAD
+    supplier_id                               AS SupplierID,
+    supplier_name                             AS Supplier,
+    country                                   AS [Supplier Country],
+    origin_region                             AS [Supplier Origin],
+    supply_route                              AS [Supply Route],
+    lead_time_days                            AS [Supplier Lead Time Days],
+    order_days                                AS [Supplier Order Days],
+    contracted_otif_pct / 100                 AS [Contracted OTIF Target];
+LOAD * FROM [$(vDataPath)dim_supplier.parquet] (parquet);
+
+Promotions:
+LOAD
+    promo_id                                  AS PromoID,
+    promo_name                                AS [Promotion],
+    mechanic                                  AS [Promo Mechanic],
+    Date(start_date)                          AS [Promo Start Date],
+    Date(end_date)                            AS [Promo End Date],
+    discount_pct / 100                        AS [Promo Discount],
+    planned_uplift                            AS [Promo Planned Uplift],
+    If(uplift_in_forecast = 1, 'Yes', 'No')   AS [Promo Uplift In Forecast];
+LOAD * FROM [$(vDataPath)dim_promotion.parquet] (parquet);
+
+///$tab What-if position
+// Island table: latest stock position per store x product, used by the outage what-if sheet.
+// Network cover allocates DC stock to stores in proportion to their demand.
+Tmp_Position:
+LOAD * FROM [$(vDataPath)vw_current_stock_position.parquet] (parquet);
+
+Left Join (Tmp_Position)
+LOAD dc_id, product_id, Sum(avg_daily_demand_28d) AS dc_network_demand
+Resident Tmp_Position Group By dc_id, product_id;
+
+[Stock Position]:
+LOAD
+    Date(position_date)                       AS [Position Date],
+    store_name                                AS [Position Store],
+    store_format                              AS [Position Store Format],
+    region                                    AS [Position Region],
+    dc_name                                   AS [Position DC],
+    product_name                              AS [Position Product],
+    category                                  AS [Position Category],
+    subcategory                               AS [Position Subcategory],
+    supplier_name                             AS [Position Supplier],
+    store_stock_incl_inbound_units            AS [Position Store Stock],
+    avg_daily_demand_28d                      AS [Position Daily Demand],
+    store_days_cover                          AS [Position Store Days Cover],
+    dc_stock_units                            AS [Position DC Stock],
+    Round((store_stock_incl_inbound_units + dc_stock_units * avg_daily_demand_28d / RangeMax(dc_network_demand, 0.01))
+          / RangeMax(avg_daily_demand_28d, 0.01), 0.01) AS [Position Network Days Cover],
+    unit_price                                AS [Position Unit Price]
+Resident Tmp_Position;
+DROP TABLE Tmp_Position;
+
+///$tab Variables
+// What-if controls (bind these to variable input / slider objects on the What-if sheet)
+SET vWI_Days = 3;                    // outage length in days
+SET vWI_DC = Midlands DC;            // DC that goes down (exact DC Name, no quotes)
+SET vWI_Supplier = Agro Levante S.L.; // supplier that stops shipping (exact Supplier name)
+// Latest date in the data, for semi-additive stock measures
+LET vMaxDate = Date(Peek('Date', -1, 'Calendar'));

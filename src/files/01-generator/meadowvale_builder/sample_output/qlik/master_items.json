@@ -1,0 +1,756 @@
+{
+  "measures": [
+    {
+      "name": "Sales",
+      "expression": "Sum([Sales Value])",
+      "description": "Store revenue in GBP after promotional discounts.",
+      "numberFormat": "\u00a3#,##0",
+      "synonyms": [
+        "revenue",
+        "turnover",
+        "takings",
+        "sales value",
+        "sales \u00a3"
+      ]
+    },
+    {
+      "name": "Units Sold",
+      "expression": "Sum([Units Sold])",
+      "description": "Units sold to customers in stores.",
+      "numberFormat": "#,##0",
+      "synonyms": [
+        "volume",
+        "units",
+        "quantity sold",
+        "sales units"
+      ]
+    },
+    {
+      "name": "Customer Demand Units",
+      "expression": "Sum([Demand Units])",
+      "description": "Estimated customer demand in units, including demand that could not be met because the shelf was empty.",
+      "numberFormat": "#,##0",
+      "synonyms": [
+        "demand",
+        "true demand",
+        "unconstrained demand"
+      ]
+    },
+    {
+      "name": "Forecast Units",
+      "expression": "Sum([Forecast Units])",
+      "description": "Units forecast by the replenishment system and used to place store orders.",
+      "numberFormat": "#,##0",
+      "synonyms": [
+        "forecast",
+        "planned units",
+        "predicted sales"
+      ]
+    },
+    {
+      "name": "Lost Sales",
+      "expression": "Sum([Lost Sales Value])",
+      "description": "Revenue lost because products were out of stock (unmet demand x selling price).",
+      "numberFormat": "\u00a3#,##0",
+      "synonyms": [
+        "missed sales",
+        "lost revenue",
+        "stockout cost",
+        "unmet demand value",
+        "sales lost to stockouts"
+      ]
+    },
+    {
+      "name": "Lost Units",
+      "expression": "Sum([Lost Units])",
+      "description": "Units of customer demand that could not be met because the shelf was empty.",
+      "numberFormat": "#,##0",
+      "synonyms": [
+        "unmet demand",
+        "missed units"
+      ]
+    },
+    {
+      "name": "Lost Sales %",
+      "expression": "Sum([Lost Sales Value]) / (Sum([Sales Value]) + Sum([Lost Sales Value]))",
+      "description": "Share of potential revenue lost to stockouts.",
+      "numberFormat": "0.0%",
+      "synonyms": [
+        "lost sales rate",
+        "sales loss %"
+      ]
+    },
+    {
+      "name": "Availability %",
+      "expression": "1 - Sum([OOS Flag]) / Sum([Store Open Flag])",
+      "description": "On-shelf availability: share of open store-product-days with no stockout. 100% means never out of stock.",
+      "numberFormat": "0.0%",
+      "synonyms": [
+        "on-shelf availability",
+        "OSA",
+        "in-stock rate",
+        "product availability",
+        "availability rate"
+      ]
+    },
+    {
+      "name": "Stockout Rate %",
+      "expression": "Sum([OOS Flag]) / Sum([Store Open Flag])",
+      "description": "Share of open store-product-days where the product ran out (lost sales or zero closing stock).",
+      "numberFormat": "0.0%",
+      "synonyms": [
+        "out of stock rate",
+        "OOS rate",
+        "stock-out rate",
+        "empty shelf rate",
+        "gaps"
+      ]
+    },
+    {
+      "name": "Stockout Days",
+      "expression": "Sum([OOS Flag])",
+      "description": "Number of store-product-days with a stockout.",
+      "numberFormat": "#,##0",
+      "synonyms": [
+        "out of stock days",
+        "OOS days",
+        "stockouts",
+        "number of stockouts",
+        "gaps"
+      ]
+    },
+    {
+      "name": "Store Waste",
+      "expression": "Sum([Store Waste Cost])",
+      "description": "Value at cost of stock written off in stores (expired or damaged).",
+      "numberFormat": "\u00a3#,##0",
+      "synonyms": [
+        "store shrink",
+        "wastage",
+        "write-offs in store",
+        "spoilage"
+      ]
+    },
+    {
+      "name": "DC Waste",
+      "expression": "Sum([DC Waste Cost])",
+      "description": "Value at cost of stock written off at distribution centres (too old to send to stores).",
+      "numberFormat": "\u00a3#,##0",
+      "synonyms": [
+        "warehouse waste",
+        "depot waste",
+        "DC write-offs"
+      ]
+    },
+    {
+      "name": "Total Waste",
+      "expression": "Sum([Store Waste Cost]) + Sum([DC Waste Cost])",
+      "description": "Total waste at cost across stores and DCs.",
+      "numberFormat": "\u00a3#,##0",
+      "synonyms": [
+        "waste",
+        "wastage",
+        "shrink",
+        "spoilage",
+        "write-offs"
+      ]
+    },
+    {
+      "name": "Waste % of Sales",
+      "expression": "(Sum([Store Waste Cost]) + Sum([DC Waste Cost])) / Sum([Sales Value])",
+      "description": "Total waste at cost as a share of sales.",
+      "numberFormat": "0.0%",
+      "synonyms": [
+        "waste rate",
+        "wastage %",
+        "shrink %"
+      ]
+    },
+    {
+      "name": "Gross Margin",
+      "expression": "Sum([Sales Value]) - Sum([Cost of Sales])",
+      "description": "Sales minus cost of goods sold (before waste).",
+      "numberFormat": "\u00a3#,##0",
+      "synonyms": [
+        "margin",
+        "profit",
+        "GM"
+      ]
+    },
+    {
+      "name": "Gross Margin %",
+      "expression": "(Sum([Sales Value]) - Sum([Cost of Sales])) / Sum([Sales Value])",
+      "description": "Gross margin as a share of sales.",
+      "numberFormat": "0.0%",
+      "synonyms": [
+        "margin %",
+        "GM %"
+      ]
+    },
+    {
+      "name": "Forecast Accuracy %",
+      "expression": "1 - Sum(Fabs([Forecast Units] - [Demand Units])) / Sum([Demand Units])",
+      "description": "1 minus weighted absolute percentage error of the forecast against customer demand.",
+      "numberFormat": "0.0%",
+      "synonyms": [
+        "forecast accuracy",
+        "WAPE",
+        "forecast error"
+      ]
+    },
+    {
+      "name": "Forecast Bias %",
+      "expression": "Sum([Forecast Units]) / Sum([Demand Units]) - 1",
+      "description": "Positive = over-forecasting, negative = under-forecasting versus customer demand.",
+      "numberFormat": "0.0%",
+      "synonyms": [
+        "forecast bias",
+        "under-forecast",
+        "over-forecast"
+      ]
+    },
+    {
+      "name": "Store Stock (latest day)",
+      "expression": "Sum({<Date={\"$(=Date(Max({<[Fact Source]={'Store'}>} Date)))\"}>} [Store Closing Stock])",
+      "description": "Store closing stock in units on the latest date in the current selection.",
+      "numberFormat": "#,##0",
+      "synonyms": [
+        "store inventory",
+        "stock on hand",
+        "store stock level",
+        "inventory"
+      ]
+    },
+    {
+      "name": "DC Stock (latest day)",
+      "expression": "Sum({<Date={\"$(=Date(Max({<[Fact Source]={'Store'}>} Date)))\"}>} [DC Closing Stock])",
+      "description": "DC closing stock in units on the latest date in the current selection.",
+      "numberFormat": "#,##0",
+      "synonyms": [
+        "warehouse stock",
+        "depot inventory",
+        "DC inventory"
+      ]
+    },
+    {
+      "name": "Average Store Stock",
+      "expression": "Sum([Store Closing Stock]) / Count(DISTINCT {<[Fact Source]={'Store'}>} Date)",
+      "description": "Average daily store closing stock in units over the selected period.",
+      "numberFormat": "#,##0",
+      "synonyms": [
+        "average inventory",
+        "avg stock"
+      ]
+    },
+    {
+      "name": "Store Days of Cover",
+      "expression": "Sum([Store Closing Stock]) / Sum([Units Sold])",
+      "description": "Average store stock divided by average daily sales: how many days current store stock would last.",
+      "numberFormat": "0.0",
+      "synonyms": [
+        "days cover",
+        "store cover",
+        "days of stock",
+        "weeks cover"
+      ]
+    },
+    {
+      "name": "DC Days of Cover",
+      "expression": "Sum([DC Closing Stock]) / Sum([DC Dispatched Units])",
+      "description": "Average DC stock divided by average daily dispatches to stores.",
+      "numberFormat": "0.0",
+      "synonyms": [
+        "warehouse cover",
+        "DC cover",
+        "depot days of stock"
+      ]
+    },
+    {
+      "name": "DC Fill Rate to Stores %",
+      "expression": "Sum([DC Dispatched Units]) / Sum([DC Store Order Units])",
+      "description": "Share of store order units that the DC was able to dispatch.",
+      "numberFormat": "0.0%",
+      "synonyms": [
+        "DC service level",
+        "store fill rate",
+        "warehouse fill rate",
+        "depot service level"
+      ]
+    },
+    {
+      "name": "DC Received Units",
+      "expression": "Sum([DC Received Units])",
+      "description": "Units received at DCs from suppliers.",
+      "numberFormat": "#,##0",
+      "synonyms": [
+        "goods received",
+        "inbound units",
+        "receipts"
+      ]
+    },
+    {
+      "name": "DC Dispatched Units",
+      "expression": "Sum([DC Dispatched Units])",
+      "description": "Units shipped from DCs to stores.",
+      "numberFormat": "#,##0",
+      "synonyms": [
+        "outbound units",
+        "shipments to stores",
+        "despatches"
+      ]
+    },
+    {
+      "name": "Supplier OTIF %",
+      "expression": "Sum([OTIF Flag]) / Count([OTIF Flag])",
+      "description": "Share of supplier purchase order lines delivered on time AND in full (by promised delivery date).",
+      "numberFormat": "0.0%",
+      "synonyms": [
+        "on time in full",
+        "OTIF",
+        "supplier service level",
+        "supplier performance",
+        "delivery performance"
+      ]
+    },
+    {
+      "name": "Supplier On Time %",
+      "expression": "Sum([On Time Flag]) / Count([On Time Flag])",
+      "description": "Share of purchase order lines delivered on or before the promised date.",
+      "numberFormat": "0.0%",
+      "synonyms": [
+        "on-time delivery",
+        "punctuality",
+        "OTD"
+      ]
+    },
+    {
+      "name": "Supplier In Full %",
+      "expression": "Sum([In Full Flag]) / Count([In Full Flag])",
+      "description": "Share of purchase order lines delivered with the full quantity.",
+      "numberFormat": "0.0%",
+      "synonyms": [
+        "in full rate",
+        "complete deliveries"
+      ]
+    },
+    {
+      "name": "Supplier Case Fill %",
+      "expression": "Sum([PO Qty Received]) / Sum({<[PO Status]-={'Open'}>} [PO Qty Ordered])",
+      "description": "Units received as a share of units ordered from suppliers (excluding open orders).",
+      "numberFormat": "0.0%",
+      "synonyms": [
+        "supplier fill rate",
+        "case fill",
+        "unit fill rate"
+      ]
+    },
+    {
+      "name": "OTIF Target",
+      "expression": "Avg([Contracted OTIF Target])",
+      "description": "Contracted supplier OTIF target.",
+      "numberFormat": "0.0%",
+      "synonyms": [
+        "OTIF SLA",
+        "contracted service level"
+      ]
+    },
+    {
+      "name": "OTIF Gap to Target",
+      "expression": "Sum([OTIF Flag]) / Count([OTIF Flag]) - Avg([Contracted OTIF Target])",
+      "description": "Supplier OTIF minus contracted target, in percentage points. Negative = below target.",
+      "numberFormat": "+0.0%;-0.0%",
+      "synonyms": [
+        "OTIF shortfall",
+        "SLA gap"
+      ]
+    },
+    {
+      "name": "Average Delivery Delay Days",
+      "expression": "Avg([PO Delay Days])",
+      "description": "Average days late versus promised delivery date for delivered purchase order lines.",
+      "numberFormat": "0.00",
+      "synonyms": [
+        "average delay",
+        "lateness",
+        "days late"
+      ]
+    },
+    {
+      "name": "PO Lines",
+      "expression": "Sum([PO Line Count])",
+      "description": "Number of supplier purchase order lines.",
+      "numberFormat": "#,##0",
+      "synonyms": [
+        "purchase orders",
+        "order lines",
+        "deliveries"
+      ]
+    },
+    {
+      "name": "Late PO Lines",
+      "expression": "Count({<[On Time Flag]={0}>} [PO Number])",
+      "description": "Purchase order lines not delivered on the promised date (includes cancelled and rejected loads).",
+      "numberFormat": "#,##0",
+      "synonyms": [
+        "late deliveries",
+        "late orders"
+      ]
+    },
+    {
+      "name": "Failed PO Lines",
+      "expression": "Count({<[PO Status]={'Cancelled by supplier','Rejected - DC closed'}>} [PO Number])",
+      "description": "Purchase order lines cancelled by the supplier or turned away by a closed DC.",
+      "numberFormat": "#,##0",
+      "synonyms": [
+        "cancelled loads",
+        "rejected deliveries",
+        "failed deliveries"
+      ]
+    },
+    {
+      "name": "Overdue Open PO Lines",
+      "expression": "Count({<[PO Status]={'Open'}, [PO Promised Date]={\"<=$(=Date(Max({<[Fact Source]={'Store'}>} Date)))\"}>} [PO Number])",
+      "description": "Open purchase order lines already past their promised delivery date.",
+      "numberFormat": "#,##0",
+      "synonyms": [
+        "overdue orders",
+        "outstanding late orders"
+      ]
+    },
+    {
+      "name": "Promo Sales",
+      "expression": "Sum({<[On Promo Flag]={1}>} [Sales Value])",
+      "description": "Sales of products while on promotion.",
+      "numberFormat": "\u00a3#,##0",
+      "synonyms": [
+        "promotional sales",
+        "deal sales"
+      ]
+    },
+    {
+      "name": "Promo Sales Share %",
+      "expression": "Sum({<[On Promo Flag]={1}>} [Sales Value]) / Sum([Sales Value])",
+      "description": "Share of sales made on promotion.",
+      "numberFormat": "0.0%",
+      "synonyms": [
+        "promo participation",
+        "promotional mix"
+      ]
+    },
+    {
+      "name": "Average Max Temperature",
+      "expression": "Avg([Max Temp C])",
+      "description": "Average daily maximum temperature (C) in the store regions selected.",
+      "numberFormat": "0.0",
+      "synonyms": [
+        "temperature",
+        "weather",
+        "heat"
+      ]
+    },
+    {
+      "name": "Stores",
+      "expression": "Count(DISTINCT StoreID)",
+      "description": "Number of stores.",
+      "numberFormat": "#,##0",
+      "synonyms": [
+        "store count"
+      ]
+    },
+    {
+      "name": "Products",
+      "expression": "Count(DISTINCT ProductID)",
+      "description": "Number of products.",
+      "numberFormat": "#,##0",
+      "synonyms": [
+        "SKU count",
+        "product count",
+        "lines"
+      ]
+    },
+    {
+      "name": "What-if: Stores at Risk (DC outage)",
+      "expression": "Count(DISTINCT {<[Position DC]={'$(vWI_DC)'}, [Position Store Days Cover]={\"<$(vWI_Days)\"}>} [Position Store])",
+      "description": "Stores that would run out of at least one product if the chosen DC stopped dispatching for the chosen number of days.",
+      "numberFormat": "#,##0",
+      "synonyms": [
+        "what if DC down",
+        "DC outage impact",
+        "stores affected"
+      ]
+    },
+    {
+      "name": "What-if: Products at Risk (DC outage)",
+      "expression": "Count({<[Position DC]={'$(vWI_DC)'}, [Position Store Days Cover]={\"<$(vWI_Days)\"}>} [Position Product])",
+      "description": "Store-product combinations that would stock out during the DC outage.",
+      "numberFormat": "#,##0",
+      "synonyms": [
+        "store-products at risk",
+        "lines at risk"
+      ]
+    },
+    {
+      "name": "What-if: Lost Sales (DC outage)",
+      "expression": "Sum({<[Position DC]={'$(vWI_DC)'}>} RangeMax(0, $(vWI_Days) - [Position Store Days Cover]) * [Position Daily Demand] * [Position Unit Price])",
+      "description": "Projected revenue lost if the chosen DC is down for the chosen number of days, from current store stock and recent demand.",
+      "numberFormat": "\u00a3#,##0",
+      "synonyms": [
+        "what if DC down",
+        "projected lost sales",
+        "outage cost"
+      ]
+    },
+    {
+      "name": "What-if: Lost Sales (supplier outage)",
+      "expression": "Sum({<[Position Supplier]={'$(vWI_Supplier)'}>} RangeMax(0, $(vWI_Days) - [Position Network Days Cover]) * [Position Daily Demand] * [Position Unit Price])",
+      "description": "Projected revenue lost if the chosen supplier stops shipping for the chosen number of days, using store plus DC stock.",
+      "numberFormat": "\u00a3#,##0",
+      "synonyms": [
+        "what if supplier fails",
+        "supplier outage impact"
+      ]
+    },
+    {
+      "name": "What-if: First Stockout Day",
+      "expression": "Floor(Min({<[Position DC]={'$(vWI_DC)'}>} [Position Store Days Cover])) + 1",
+      "description": "Day of the outage on which the first product runs out (day 1 = the first day of the outage).",
+      "numberFormat": "0",
+      "synonyms": [
+        "when do we run out",
+        "first stockout"
+      ]
+    }
+  ],
+  "dimensions": [
+    {
+      "name": "Date",
+      "field": "Date",
+      "description": "Calendar date.",
+      "synonyms": [
+        "day"
+      ]
+    },
+    {
+      "name": "Week Starting",
+      "field": "[Week Starting]",
+      "description": "Monday of the week.",
+      "synonyms": [
+        "week",
+        "week commencing"
+      ]
+    },
+    {
+      "name": "Year Month",
+      "field": "[Year Month]",
+      "description": "Calendar month.",
+      "synonyms": [
+        "month"
+      ]
+    },
+    {
+      "name": "Year Quarter",
+      "field": "[Year Quarter]",
+      "description": "Calendar quarter.",
+      "synonyms": [
+        "quarter"
+      ]
+    },
+    {
+      "name": "Year",
+      "field": "Year",
+      "description": "Calendar year.",
+      "synonyms": [
+        "year"
+      ]
+    },
+    {
+      "name": "Day of Week",
+      "field": "[Day of Week]",
+      "description": "Day of the week.",
+      "synonyms": [
+        "weekday"
+      ]
+    },
+    {
+      "name": "Season",
+      "field": "Season",
+      "description": "Winter, Spring, Summer, Autumn.",
+      "synonyms": [
+        "season"
+      ]
+    },
+    {
+      "name": "Store",
+      "field": "[Store Name]",
+      "description": "Store name.",
+      "synonyms": [
+        "shop",
+        "branch",
+        "outlet"
+      ]
+    },
+    {
+      "name": "Store Format",
+      "field": "[Store Format]",
+      "description": "Large (superstore), Metro (mid-size) or Express (convenience).",
+      "synonyms": [
+        "format",
+        "store type",
+        "store size"
+      ]
+    },
+    {
+      "name": "Region",
+      "field": "Region",
+      "description": "Store region: North, Midlands, South.",
+      "synonyms": [
+        "area",
+        "geography"
+      ]
+    },
+    {
+      "name": "Store Location",
+      "field": "[Store Location]",
+      "description": "Store map point.",
+      "synonyms": [
+        "map",
+        "location"
+      ]
+    },
+    {
+      "name": "DC",
+      "field": "[DC Name]",
+      "description": "Distribution centre that holds the stock / replenishes the store.",
+      "synonyms": [
+        "distribution centre",
+        "distribution center",
+        "warehouse",
+        "depot"
+      ]
+    },
+    {
+      "name": "Category",
+      "field": "Category",
+      "description": "Fresh Produce or Chilled Dairy.",
+      "synonyms": [
+        "department"
+      ]
+    },
+    {
+      "name": "Subcategory",
+      "field": "Subcategory",
+      "description": "e.g. Berries, Milk, Yoghurt, Salad & Leaves.",
+      "synonyms": [
+        "product group",
+        "sub-category"
+      ]
+    },
+    {
+      "name": "Product",
+      "field": "Product",
+      "description": "Product name with pack size.",
+      "synonyms": [
+        "item",
+        "SKU",
+        "line"
+      ]
+    },
+    {
+      "name": "Product Line",
+      "field": "[Product Line]",
+      "description": "Product name without pack size.",
+      "synonyms": [
+        "product family"
+      ]
+    },
+    {
+      "name": "Pack Type",
+      "field": "[Pack Type]",
+      "description": "Standard or Big Pot (large yoghurt pots).",
+      "synonyms": [
+        "pack format"
+      ]
+    },
+    {
+      "name": "Supplier",
+      "field": "Supplier",
+      "description": "Supplier name.",
+      "synonyms": [
+        "vendor",
+        "grower",
+        "producer"
+      ]
+    },
+    {
+      "name": "Supplier Country",
+      "field": "[Supplier Country]",
+      "description": "Supplier country of origin.",
+      "synonyms": [
+        "origin",
+        "source country"
+      ]
+    },
+    {
+      "name": "Sourcing",
+      "field": "Sourcing",
+      "description": "Imported or UK sourced.",
+      "synonyms": [
+        "imported vs domestic"
+      ]
+    },
+    {
+      "name": "Disruption Event",
+      "field": "[Event Name]",
+      "description": "Supply chain disruption active on the date (e.g. North DC WMS cyber incident, July 2026 heatwave).",
+      "synonyms": [
+        "event",
+        "incident",
+        "disruption",
+        "outage"
+      ]
+    },
+    {
+      "name": "Event Type",
+      "field": "[Event Type]",
+      "description": "DC outage, supplier/transport disruption, weather, promotion planning failure.",
+      "synonyms": [
+        "incident type"
+      ]
+    },
+    {
+      "name": "Promotion",
+      "field": "[Promotion]",
+      "description": "Promotion name.",
+      "synonyms": [
+        "promo",
+        "deal",
+        "offer"
+      ]
+    },
+    {
+      "name": "Promo Uplift In Forecast",
+      "field": "[Promo Uplift In Forecast]",
+      "description": "Whether the promotional uplift was loaded into the forecast.",
+      "synonyms": [
+        "promo forecast"
+      ]
+    },
+    {
+      "name": "PO Status",
+      "field": "[PO Status]",
+      "description": "Delivered, Delivered late, Delivered short, Cancelled by supplier, Rejected - DC closed, Open.",
+      "synonyms": [
+        "delivery status",
+        "order status"
+      ]
+    },
+    {
+      "name": "Holiday",
+      "field": "Holiday",
+      "description": "Bank holiday name.",
+      "synonyms": [
+        "bank holiday"
+      ]
+    }
+  ]
+}

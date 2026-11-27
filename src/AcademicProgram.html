@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Qlik Academic Program – Supply Chain Data, AI &amp; Analytics</title>
+<style>
+  /* Qlik-style palette. Swap these values for the official brand tokens if needed. */
+  :root{
+    --green:#009845; --green-dark:#006e32; --green-tint:#e6f5ec;
+    --ink:#1d2b30; --ink-2:#4a585d; --ink-3:#77858a;
+    --line:#dde3e1; --bg:#f5f7f6; --card:#ffffff;
+    --dark:#14211f; --amber:#b86e00; --amber-tint:#fff4e0;
+    --radius:10px; --shadow:0 1px 2px rgba(20,33,31,.06),0 4px 14px rgba(20,33,31,.06);
+    --font:"Segoe UI","Source Sans 3","Source Sans Pro",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+    --mono:"Cascadia Code",Consolas,"SFMono-Regular",Menlo,monospace;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth;scroll-padding-top:72px}
+  body{margin:0;font-family:var(--font);color:var(--ink);background:var(--bg);font-size:16px;line-height:1.55}
+  a{color:var(--green-dark)}
+  a:hover{color:var(--green)}
+  code,pre{font-family:var(--mono);font-size:.88em}
+  code{background:#eef1f0;padding:.1em .35em;border-radius:4px}
+  h1,h2,h3{line-height:1.2;margin:0}
+  h2{font-size:1.75rem;margin-bottom:.35rem}
+  h3{font-size:1.1rem}
+  .wrap{max-width:1160px;margin:0 auto;padding:0 24px}
+
+  /* Top bar */
+  header.top{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.96);backdrop-filter:saturate(1.2) blur(6px);border-bottom:1px solid var(--line)}
+  header.top .wrap{display:flex;align-items:center;gap:24px;height:60px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;text-decoration:none;color:var(--ink);white-space:nowrap}
+  .brand .dot{width:14px;height:14px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px var(--green-tint)}
+  .brand small{font-weight:500;color:var(--ink-3)}
+  nav.links{display:flex;gap:4px;overflow-x:auto;margin-left:auto}
+  nav.links a{color:var(--ink-2);text-decoration:none;font-size:.92rem;padding:6px 10px;border-radius:6px;white-space:nowrap}
+  nav.links a:hover{background:var(--green-tint);color:var(--green-dark)}
+
+  /* Hero */
+  .hero{background:linear-gradient(135deg,var(--dark) 0%,#173a2c 60%,var(--green-dark) 130%);color:#fff;padding:64px 0 56px}
+  .hero .eyebrow{display:inline-flex;gap:8px;align-items:center;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:#bfe8cf;font-weight:600}
+  .badge{display:inline-block;font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:999px}
+  .badge.internal{background:#ffd27a;color:#4a2f00}
+  .hero h1{font-size:clamp(2rem,4vw,3rem);margin:14px 0 12px;max-width:820px}
+  .hero p.lead{font-size:1.15rem;color:#d7e9df;max-width:760px;margin:0 0 28px}
+  .hero .cta{display:flex;gap:12px;flex-wrap:wrap}
+  .btn{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:.95rem;padding:10px 16px;border-radius:8px;text-decoration:none;border:1px solid transparent;cursor:pointer;font-family:inherit}
+  .btn.primary{background:var(--green);color:#fff}
+  .btn.primary:hover{background:#00a84d;color:#fff}
+  .btn.ghost{border-color:rgba(255,255,255,.4);color:#fff;background:transparent}
+  .btn.ghost:hover{background:rgba(255,255,255,.08);color:#fff}
+  .btn.line{border-color:var(--line);background:#fff;color:var(--ink)}
+  .btn.line:hover{border-color:var(--green);color:var(--green-dark)}
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-top:40px}
+  .stat{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:var(--radius);padding:14px 16px}
+  .stat b{display:block;font-size:1.6rem;font-weight:700;color:#fff}
+  .stat span{font-size:.85rem;color:#bcd6c8}
+
+  /* Sections */
+  section{padding:56px 0;border-bottom:1px solid var(--line)}
+  section:nth-of-type(even){background:#fff}
+  .intro{color:var(--ink-2);max-width:780px;margin:0 0 28px}
+  .grid{display:grid;gap:16px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:20px;box-shadow:var(--shadow)}
+  section:nth-of-type(even) .card{background:var(--bg);box-shadow:none}
+  .card p{margin:.5rem 0 0;color:var(--ink-2)}
+  .step{position:relative;padding-top:52px}
+  .step .n{position:absolute;top:18px;left:20px;width:28px;height:28px;border-radius:50%;background:var(--green);color:#fff;font-weight:700;display:grid;place-items:center;font-size:.9rem}
+  .tag{display:inline-block;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--green-tint);color:var(--green-dark);margin:0 4px 4px 0}
+  .tag.grey{background:#eef1f0;color:var(--ink-2)}
+  .tag.amber{background:var(--amber-tint);color:var(--amber)}
+
+  /* Data mode */
+  .mode h3{display:flex;align-items:center;gap:10px}
+  .mode .rec{font-size:.72rem;font-weight:700;color:#fff;background:var(--green);padding:2px 8px;border-radius:999px}
+  .mode ul{margin:.75rem 0 0;padding-left:1.1rem;color:var(--ink-2)}
+  .mode li{margin:.2rem 0}
+  pre.cmd{background:var(--dark);color:#d9f2e4;padding:14px 16px;border-radius:8px;overflow-x:auto;margin:14px 0 0;line-height:1.5}
+  pre.cmd .c{color:#7fa792}
+
+  /* Materials */
+  .filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+  .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:.88rem;cursor:pointer;font-family:inherit;color:var(--ink-2)}
+  .chip[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+  .mat{display:flex;flex-direction:column}
+  .mat .meta{font-size:.8rem;color:var(--ink-3);margin-top:2px}
+  .mat .actions{margin-top:auto;padding-top:14px;display:flex;flex-wrap:wrap;gap:8px}
+  .mat details{margin-top:10px;font-size:.88rem}
+  .mat details summary{cursor:pointer;color:var(--green-dark);font-weight:600}
+  .mat details ul{margin:.4rem 0 0;padding-left:1.1rem}
+  .mat details li{margin:.15rem 0}
+  .linkph{font-size:.85rem;color:var(--amber);background:var(--amber-tint);padding:8px 10px;border-radius:6px}
+
+  /* Tables */
+  .tbl{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;font-size:.94rem}
+  .tbl th,.tbl td{text-align:left;padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+  .tbl th{background:#eef3f0;font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--ink-2)}
+  .tbl tr:last-child td{border-bottom:none}
+  .tbl td:first-child{font-weight:600;white-space:nowrap}
+  .scroll{overflow-x:auto}
+
+  /* Session timeline */
+  .timeline{list-style:none;margin:0;padding:0;border-left:3px solid var(--green-tint);margin-left:10px}
+  .timeline li{position:relative;padding:0 0 22px 26px}
+  .timeline li::before{content:"";position:absolute;left:-9px;top:4px;width:15px;height:15px;border-radius:50%;background:#fff;border:3px solid var(--green)}
+  .timeline li.demo::before{background:var(--green)}
+  .timeline h3{font-size:1.02rem}
+  .timeline p{margin:.3rem 0 0;color:var(--ink-2)}
+
+  /* Prompt box */
+  .prompt{position:relative;background:var(--dark);color:#e6f4ec;border-radius:var(--radius);padding:20px 20px 20px;font-family:var(--mono);font-size:.88rem;white-space:pre-wrap;line-height:1.55}
+  .copy{position:absolute;top:12px;right:12px;font-size:.8rem;padding:6px 10px}
+
+  /* Video */
+  .video{aspect-ratio:16/9;background:linear-gradient(135deg,#e9efec,#dfe8e3);border-radius:8px;display:grid;place-items:center;color:var(--ink-3);font-size:.9rem;margin-bottom:12px;overflow:hidden}
+  .video iframe{width:100%;height:100%;border:0}
+
+  /* FAQ */
+  details.faq{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:14px 18px;margin-bottom:10px}
+  details.faq summary{cursor:pointer;font-weight:600}
+  details.faq p, details.faq ul{color:var(--ink-2);margin:.6rem 0 0}
+
+  .note{border-left:4px solid var(--amber);background:var(--amber-tint);padding:12px 16px;border-radius:0 8px 8px 0;color:#5a3a00;margin:20px 0 0;font-size:.94rem}
+  .note.green{border-color:var(--green);background:var(--green-tint);color:#0d4a28}
+
+  footer{padding:32px 0 48px;color:var(--ink-3);font-size:.88rem}
+  footer .wrap{display:flex;flex-wrap:wrap;gap:12px 32px;justify-content:space-between}
+
+  @media (max-width:760px){ nav.links{display:none} .hero{padding:44px 0} section{padding:40px 0} }
+  @media print{ header.top,.filters,.copy{display:none} .hero{background:#fff;color:var(--ink)} .hero p.lead,.stat span{color:var(--ink-2)} .stat b{color:var(--ink)} }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#top"><span class="dot"></span>Qlik Academic Program <small>· Meadowvale</small></a>
+    <nav class="links" aria-label="Sections">
+      <a href="#start">Start here</a>
+      <a href="#data">Data options</a>
+      <a href="#materials">Materials</a>
+      <a href="#spaces">Spaces</a>
+      <a href="#session">Session</a>
+      <a href="#claude">Claude pack</a>
+      <a href="#videos">Videos</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+  </div>
+</header>
+
+<div class="hero" id="top">
+  <div class="wrap">
+    <span class="eyebrow"><span class="badge internal">Internal – Qlik only</span> University session kit</span>
+    <h1>Supply Chain Data, AI &amp; Analytics</h1>
+    <p class="lead">Everything you need to run the Qlik Academic Program session on your own tenant: <strong>Meadowvale Grocers</strong>, a made-up UK grocer with two years of supply chain data, its storylines, the decks, the demo app, and the data generator that builds it all.</p>
+    <div class="cta">
+      <a class="btn primary" href="#start">Get started</a>
+      <a class="btn ghost" href="#materials">Browse materials</a>
+    </div>
+    <div class="stats" aria-label="Dataset at a glance">
+      <div class="stat"><b>30</b><span>stores, 3 formats</span></div>
+      <div class="stat"><b>3</b><span>distribution centres</span></div>
+      <div class="stat"><b>121</b><span>fresh &amp; chilled products</span></div>
+      <div class="stat"><b>21</b><span>suppliers</span></div>
+      <div class="stat"><b>~2.6M</b><span>unified fact rows</span></div>
+      <div class="stat"><b>6</b><span>disruption storylines</span></div>
+      <div class="stat"><b>9</b><span>knowledge-base documents</span></div>
+    </div>
+  </div>
+</div>
+
+<main>
+
+<!-- START HERE -->
+<section id="start">
+  <div class="wrap">
+    <h2>Start here</h2>
+    <p class="intro">Four steps from zero to a working demo. Allow about an hour the first time, most of it uploading files and reloading the app.</p>
+    <div class="grid g4">
+      <div class="card step"><span class="n">1</span><h3>Check your tenant</h3><p>You need a Qlik Cloud tenant with Qlik Answers and Qlik Predict, plus the <strong>Data Product Manager</strong> and <strong>Shared Space Creator</strong> roles. Test with a non-admin account before the session.</p></div>
+      <div class="card step"><span class="n">2</span><h3>Choose a data option</h3><p>Use the <strong>ready-made Parquet files</strong> (quickest), or run the generator to load <strong>MySQL</strong> for a live source. <a href="#data">Compare the options</a>.</p></div>
+      <div class="card step"><span class="n">3</span><h3>Build the spaces</h3><p>Create the four spaces and upload the files into each. The <a href="#spaces">space blueprint</a> says what goes where, and the <a href="#claude">Claude pack</a> can do most of the rest for you.</p></div>
+      <div class="card step"><span class="n">4</span><h3>Rehearse the session</h3><p>Read the deck and the hands-on demo script, then check Qlik Answers against the <a href="files/06-guides/question_bank.md">question bank</a>, which lists the expected answers.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- DATA OPTIONS -->
+<section id="data">
+  <div class="wrap">
+    <h2>Choose your data option</h2>
+    <p class="intro">The generator makes the same Meadowvale data either way (with the default seed <code>20261022</code>), so the decks, documents and question bank match whichever you pick.</p>
+    <div class="grid g2">
+      <div class="card mode">
+        <h3>Files: Parquet or CSV <span class="rec">Recommended</span></h3>
+        <p>Upload the files straight into a Qlik Cloud space. No database needed.</p>
+        <ul>
+          <li><strong>Fastest:</strong> use the pre-built Parquet files in this kit (<a href="files/02-data/core-demo-dataset.zip">Core Demo Dataset zip</a>). No Python needed.</li>
+          <li><strong>Or generate your own</strong> with <code>--csv-only</code>. It takes about 2½ minutes, writes CSV (~1.1 GB) and Parquet (~100 MB), and builds the views with DuckDB.</li>
+          <li>Best for workshops, quick setup and the hands-on build.</li>
+          <li>The data stays static until you regenerate it.</li>
+        </ul>
+<pre class="cmd"><span class="c"># optional: regenerate the files yourself</span>
+pip install -r requirements.txt
+python build_all.py --csv-only</pre>
+      </div>
+      <div class="card mode">
+        <h3>MySQL database</h3>
+        <p>Load a live, governed source into MySQL. Qlik Cloud then connects to it through a data connection.</p>
+        <ul>
+          <li>Needs MySQL 5.7.7+ or 8.0 (or MariaDB 10.6+) that Qlik Cloud can reach. Use a public endpoint with Qlik's IP addresses allow-listed, or a Data Gateway. An Azure VM works well.</li>
+          <li>Set your connection details with <code>DBSetup.bat</code> (Windows) or <code>.env</code>. A full load takes about 5 minutes.</li>
+          <li>Create a Qlik data connection called <code>MySQL_Meadowvale</code> and use <code>load_script_mysql.qvs</code>.</li>
+          <li>Best for showing a refreshable source behind the data product.</li>
+        </ul>
+<pre class="cmd"><span class="c">REM Windows: edit DBSetup.bat first, then in the same window</span>
+DBSetup.bat
+pip install -r requirements.txt
+python build_all.py</pre>
+      </div>
+    </div>
+    <div class="note"><strong>Never share real credentials.</strong> The <code>DBSetup.bat</code> and <code>.env.example</code> in this kit only contain placeholders. After you add your own host, username and password, don't put the file back on OneDrive or SharePoint.</div>
+  </div>
+</section>
+
+<!-- MATERIALS -->
+<section id="materials">
+  <div class="wrap">
+    <h2>Materials</h2>
+    <p class="intro">Everything here sits alongside this page in the <code>files/</code> folder. Use the main button to download a whole set as a zip, or expand the file list to get files one at a time.</p>
+    <div class="filters" role="group" aria-label="Filter materials">
+      <button class="chip" data-f="all" aria-pressed="true">All</button>
+      <button class="chip" data-f="data" aria-pressed="false">Data</button>
+      <button class="chip" data-f="app" aria-pressed="false">App &amp; Qlik setup</button>
+      <button class="chip" data-f="docs" aria-pressed="false">Knowledge base</button>
+      <button class="chip" data-f="session" aria-pressed="false">Session &amp; guides</button>
+      <button class="chip" data-f="code" aria-pressed="false">Generator</button>
+      <button class="chip" data-f="claude" aria-pressed="false">Claude</button>
+    </div>
+    <div class="grid g3" id="matGrid"></div>
+  </div>
+</section>
+
+<!-- SPACES -->
+<section id="spaces">
+  <div class="wrap">
+    <h2>Space blueprint</h2>
+    <p class="intro">Create these four shared spaces on your tenant. It mirrors the reference setup, so the deck, the demo script and the Claude context files all line up. You need to have every permission in each space, not just be the owner.</p>
+    <div class="scroll">
+    <table class="tbl">
+      <thead><tr><th>Space</th><th>Purpose</th><th>What goes in it</th><th>Used in</th></tr></thead>
+      <tbody>
+        <tr><td>Supply Chain - Retail</td><td>Demo and consumption layer</td><td><em>Supply Chain Retail - Demo App</em> (import the .qvf), the <em>Meadowvale Documents</em> knowledge base, the <em>Meadowvale Assistant</em> (Qlik Answers) and, in MySQL mode, the <code>MySQL_Meadowvale</code> connection</td><td>Analytics and Qlik Answers demo</td></tr>
+        <tr><td>Supply Chain Retail - Data</td><td>Governed data layer</td><td>The Meadowvale tables and views (from MySQL, or the Core Demo Dataset files), the 9 KB PDFs, the <em>Meadowvale Retail Supply Chain</em> data product and the <em>Meadowvale Supply Chain Glossary</em></td><td>Data products, glossary, semantic layer</td></tr>
+        <tr><td>Supply Chain - ML</td><td>Qlik Predict</td><td><code>ml_stockout_training</code> and <code>ml_stockout_scoring</code> (Parquet, in this kit), the <em>Stock Out Forecast</em> experiment, and the <em>Stock Out Forecast Model</em> deployment, which predicts the chance of a stockout in the next 7 days</td><td>Predictive demo</td></tr>
+        <tr><td>Supply Chain - Core Hands On</td><td>Live build</td><td>4 files from the Core Demo Dataset: <code>vw_fact_supply_chain</code>, <code>dim_product</code>, <code>dim_store</code>, <code>dim_supplier</code>. The data product is built live during the session.</td><td>Hands-on data product build (~20 min)</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <div class="note green">The ML training and scoring files are in <a href="files/02-data/ml-datasets.zip">ml-datasets.zip</a>. Upload both to Supply Chain - ML, train the experiment on <code>ml_stockout_training</code>, deploy it, then run a prediction on <code>ml_stockout_scoring</code>. Each prediction run adds new Parquet output files to the space, so tidy these up after the session.</div>
+  </div>
+</section>
+
+<!-- SESSION -->
+<section id="session">
+  <div class="wrap">
+    <h2>Session flow</h2>
+    <p class="intro">This follows the latest delivery (Sheffield, Nov 2026, 49 slides). The Liverpool deck has the same structure. Plan for about 90 minutes including Q&amp;A, and adjust the customer section to suit your audience.</p>
+    <div class="grid g2">
+      <ol class="timeline">
+        <li><h3>1. Introduction</h3><p>Trainer intro. How AI has changed the landscape, the trade-offs that follow, and why trusted, governed data is the critical layer for AI.</p></li>
+        <li><h3>2. The Qlik platform</h3><p>What's available to students. Qlik's end-to-end offering from raw data to insight and action, interoperability through MCP, and what makes Qlik different.</p></li>
+        <li class="demo"><h3>3. Demo scenario: Meadowvale</h3><p>Introduce the grocer, its network and the disruption storylines (right). Then the "two paths, one trusted intelligence foundation" demo of analytics, Qlik Answers and agentic use over MCP.</p></li>
+        <li class="demo"><h3>4. "It must be hard to build?"</h3><p>The live hands-on build. Upload the four datasets to a new space, connect your agentic tool to Qlik, create the governed data product, then review data quality and the semantic layer. Follow the <a href="files/06-guides/Retail%20Supply%20Chain%20Data%20Product%20-%20Demo%20Script.pdf">demo script</a> (~20 min).</p></li>
+        <li><h3>5. Customers</h3><p>Example outcomes (Ingersoll Rand, Bystronic, Indian Oil) and industry views for healthcare, retail and manufacturing.</p></li>
+        <li><h3>6. Q&amp;A</h3><p>Point students to the data generator and the hands-on dataset so they can repeat the build.</p></li>
+      </ol>
+      <div>
+        <h3 style="margin-bottom:12px">Storylines built into the data</h3>
+        <div class="scroll">
+        <table class="tbl">
+          <thead><tr><th>Event</th><th>What the data shows</th></tr></thead>
+          <tbody>
+            <tr><td>North DC cyber incident<br><span class="tag grey">17–21 Nov 2025</span></td><td>North availability falls from 96.4% to 30.5%, with £199k lost and 323 supplier lines turned away</td></tr>
+            <tr><td>Iberian freight disruption<br><span class="tag grey">9–29 Mar 2026</span></td><td>Spanish case fill falls from 98.3% to 76.3%. South DC is hit hardest (47.1% availability)</td></tr>
+            <tr><td>Big Pot Yoghurt Fortnight<br><span class="tag grey">4–17 May 2026</span></td><td>Uplift missing from the forecast, so the forecast is 41% under demand and availability drops to 46.6%</td></tr>
+            <tr><td>July heatwave<br><span class="tag grey">13–22 Jul 2026</span></td><td>The South loses the most sales (£53k). Yoghurt and berries suffer most</td></tr>
+            <tr><td>Souss Valley labour shortage<br><span class="tag grey">from 18 Sep 2026</span></td><td>Raspberries 46.7% and blackberries 48.4% availability</td></tr>
+            <tr><td>Midlands DC WMS upgrade<br><span class="tag amber">what-if, Oct 2026</span></td><td>A 3-day outage puts all 10 Midlands stores at risk, about £112.5k</td></tr>
+          </tbody>
+        </table>
+        </div>
+        <p class="intro" style="margin-top:12px;font-size:.92rem">Also in the data: South DC cut its safety stock to 0.5 days in Jan 2026, Express stores have the lowest availability (89.6%), and Agro Levante has the worst supplier OTIF (65.4% vs a 95% target).</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CLAUDE -->
+<section id="claude">
+  <div class="wrap">
+    <h2>Set up with Claude</h2>
+    <p class="intro">With the Qlik MCP server connected to your own tenant, the corporate Claude can do most of the setup for you: dataset descriptions, data products, glossary, master items, sheets and checks. Add the context files to a Claude Project, then start with the prompt below.</p>
+    <div class="grid g2">
+      <div>
+        <div class="card">
+          <h3>What you do by hand first</h3>
+          <p>The Qlik MCP tools can't do these four things, so do them before handing over to Claude:</p>
+          <ul style="color:var(--ink-2);margin:.6rem 0 0;padding-left:1.1rem">
+            <li>Create the four spaces</li>
+            <li>Upload the Parquet files (including the two ML files) and KB PDFs</li>
+            <li>Import the Demo App <code>.qvf</code></li>
+            <li>MySQL mode only: create the <code>MySQL_Meadowvale</code> data connection</li>
+          </ul>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <h3>Context files</h3>
+          <p><a href="files/07-claude-context/query-context.md">query-context.md</a> tells Claude where to look when it answers questions. <a href="files/07-claude-context/data-product-guidance.md">data-product-guidance.md</a> tells it which datasets to use for data products. Also add <a href="files/04-app/QLIK_SETUP.md">QLIK_SETUP.md</a> and <a href="files/04-app/master_items.json">master_items.json</a>.</p>
+          <p style="font-size:.88rem">If you named your spaces differently, change the names in these files first.</p>
+        </div>
+      </div>
+      <div class="prompt" id="promptBox"><button class="btn line copy" id="copyBtn" type="button">Copy</button>I'm setting up the Qlik Academic Program "Meadowvale Grocers" supply chain demo on my Qlik Cloud tenant. Use the attached context files (query-context, data-product-guidance, QLIK_SETUP and master_items.json).
+
+I have already created the four spaces (Supply Chain - Retail, Supply Chain Retail - Data, Supply Chain - ML, Supply Chain - Core Hands On), uploaded the files and imported the Demo App.
+
+Please:
+1. Check each space has the expected datasets and tell me anything missing.
+2. Add business descriptions to the datasets in Supply Chain Retail - Data.
+3. Create the master measures and dimensions from master_items.json in the Demo App.
+4. Build the Meadowvale Retail Supply Chain data product and glossary.
+5. Run the validation checks: 30 stores, 3 DCs, 121 products, 21 suppliers, ~2.6M fact rows, and a test of three question-bank questions.
+
+Work one step at a time and confirm with me before you create or change anything.</div>
+    </div>
+  </div>
+</section>
+
+<!-- VIDEOS -->
+<section id="videos">
+  <div class="wrap">
+    <h2>Videos</h2>
+    <p class="intro">Recorded walkthroughs. These appear automatically once their links are added to the <code>CONFIG</code> block at the top of this page's script.</p>
+    <div class="grid g3" id="videoGrid"></div>
+  </div>
+</section>
+
+<!-- FAQ -->
+<section id="faq">
+  <div class="wrap">
+    <h2>FAQ &amp; troubleshooting</h2>
+    <details class="faq"><summary>Can I share this kit with lecturers or students?</summary><p>No, this kit is for Qlik staff only. You can show the materials in a session and point students to the public Qlik Academic Program resources. The deck's links to the generator and hands-on dataset should go to a location you're allowed to share.</p></details>
+    <details class="faq"><summary>DBSetup.bat shows errors when I run it</summary><p>Run it from Command Prompt, not PowerShell, and run <code>python build_all.py</code> in the same window afterwards. The environment variables only last for that window. Keep the quotes around each value, e.g. <code>SET "MYSQL_PASSWORD=..."</code>, because characters like <code>&lt;</code> or <code>&amp;</code> break unquoted <code>SET</code> lines.</p></details>
+    <details class="faq"><summary>The build can't reach my MySQL server</summary><ul><li>Check that port 3306 is open in the Azure NSG for your IP address and Qlik Cloud's outbound IPs.</li><li>Check MySQL's <code>bind-address</code> isn't <code>127.0.0.1</code>.</li><li>For TLS problems, try <code>MYSQL_SSL=auto</code> first.</li></ul></details>
+    <details class="faq"><summary>The trust score on vw_fact_supply_chain is low. Is something wrong?</summary><p>No, that's expected and makes a good talking point. The unified fact table stacks Store, DC and Purchase Order rows, so the store and sales columns are empty on DC and PO rows. The <code>fact_source</code> column tells you which kind each row is.</p></details>
+    <details class="faq"><summary>Qlik Answers gives different numbers from the question bank</summary><p>Check the app has reloaded, the master items exist with their synonyms, and the date range is right: "last 12 months" means 1 Oct 2025 to 30 Sep 2026. With the file build, two figures differ from the MySQL build by 0.1 point because of rounding. The generator README explains this.</p></details>
+    <details class="faq"><summary>Can I make a different version of the data?</summary><p>Yes. Run <code>python build_all.py --csv-only --seed 42</code> or any other seed. All the documents and the question bank are regenerated to match the new numbers. The decks quote the default seed.</p></details>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>Owner: Scott Wilkinson · Qlik Pre-Sales</span>
+    <span>Kit version: November 2026 · Data to 30 Sep 2026 · Seed 20261022</span>
+    <span>Internal use only. Meadowvale Grocers is a fictional company.</span>
+  </div>
+</footer>
+
+<script>
+/* =====================================================================
+   CONFIG: edit this block to add video links or external links.
+   Paths under "files/" are relative to this page; keep the folder next to it.
+   ===================================================================== */
+const CONFIG = {
+  videos: [
+    { title: "Setup walkthrough", length: "~10–15 min", desc: "Building a tenant with the Claude context pack and the Parquet files.", url: "" },
+    { title: "Materials overview", length: "~10 min", desc: "A tour of every asset in this kit and when to use it.", url: "" },
+    { title: "Full session recording", length: "~90 min", desc: "The complete university session as delivered, with chapters.", url: "" }
+  ]
+};
+
+const MATERIALS = [
+  { cat:"data", title:"Core Demo Dataset (Parquet)", meta:"11 files · 34 MB", desc:"Pre-built tables and views, ready to upload: the unified fact, the current stock position, dimensions, promotions, events and weather. Use it for the Data space and the hands-on build.",
+    tags:["Files mode","No Python needed"], main:{label:"Download all (zip, 33 MB)", href:"files/02-data/core-demo-dataset.zip"},
+    files:["vw_fact_supply_chain.parquet","vw_current_stock_position.parquet","dim_date.parquet","dim_store.parquet","dim_dc.parquet","dim_product.parquet","dim_supplier.parquet","dim_promotion.parquet","dim_event.parquet","bridge_event_supplier.parquet","fact_weather_day.parquet"], base:"files/02-data/core-demo-dataset/" },
+  { cat:"data", title:"Hands-on build files", meta:"4 of the Core files", desc:"For the live data product build, upload just these four files to the Supply Chain - Core Hands On space. Supplier joins through Product.",
+    tags:["Hands-on"], files:["vw_fact_supply_chain.parquet","dim_product.parquet","dim_store.parquet","dim_supplier.parquet"], base:"files/02-data/core-demo-dataset/" },
+  { cat:"data", title:"Stockout ML datasets (Parquet)", meta:"2 files · 3 MB", desc:"Training and scoring data for the Qlik Predict model, which predicts the chance of a stockout in the next 7 days. The reference model scores a holdout AUC of 0.71. Raspberries and blackberries come out as the top risks.",
+    tags:["Qlik Predict"], main:{label:"Download both (zip, 3 MB)", href:"files/02-data/ml-datasets.zip"},
+    files:["ml_stockout_training.parquet","ml_stockout_scoring.parquet"], base:"files/02-data/ml/" },
+  { cat:"data", title:"Data model & supporting docs", meta:"README, model guide, diagram", desc:"The Qlik data model explained: keys, grain and the stacked fact table, with a diagram you can use on a slide.",
+    tags:["Reference"], main:{label:"Download all (zip)", href:"files/02-data/supporting-documents.zip"},
+    files:["meadowvale-qlik-data-model.md","README.md","master_items.json","meadowvale-data-model-diagram.png"], base:"files/02-data/core-demo-dataset/supporting-documents/" },
+  { cat:"app", title:"Supply Chain Retail – Demo App", meta:".qvf · 36 MB", desc:"The finished analytics app, with a what-if outage sheet. Import it into the Supply Chain - Retail space and reload it against your data.",
+    tags:["Qlik Sense"], main:{label:"Download .qvf", href:"files/04-app/Supply%20Chain%20Retail%20-%20Demo%20App.qvf"} },
+  { cat:"app", title:"Qlik setup guide & scripts", meta:"Setup guide, 2 load scripts, master items", desc:"Step-by-step Qlik Cloud setup covering the connection, app, master items (47 measures, 26 dimensions), what-if sheet, Qlik Answers and MCP.",
+    tags:["Files mode","MySQL mode"], main:{label:"Open setup guide", href:"files/04-app/QLIK_SETUP.md"},
+    files:["QLIK_SETUP.md","load_script.qvs","load_script_mysql.qvs","master_items.json","master_items.csv"], base:"files/04-app/" },
+  { cat:"app", title:"Meadowvale theme & backgrounds", meta:"Theme extension + 2 images", desc:"The Meadowvale Grocers app theme (upload it as an extension), plus the sheet and title backgrounds.",
+    tags:["Branding"], main:{label:"Download theme", href:"files/01-generator/meadowvale_builder/Theme%20and%20Backgrounds/meadowvale-grocers-theme.zip"},
+    files:["meadowvale-grocers-theme.zip","meadowvale-sheet-background.png","meadowvale-title-background.png"], base:"files/01-generator/meadowvale_builder/Theme and Backgrounds/" },
+  { cat:"docs", title:"Knowledge base: 9 documents", meta:"PDF · 54 KB total", desc:"Incident reports, post-event reviews, the contingency playbook, the replenishment policy, supplier agreements and the draft Midlands cut-over plan. Their figures match the data.",
+    tags:["Qlik Answers"], main:{label:"Download all 9 (zip)", href:"files/03-knowledge-base/knowledge-base-pdfs.zip"},
+    files:["KB01_Incident_Report_North_DC_Cyber_Incident_Nov2025.pdf","KB02_Incident_Report_Iberian_Freight_Disruption_Mar2026.pdf","KB03_Post_Promotion_Review_Big_Pot_Yoghurt_May2026.pdf","KB04_Post_Event_Review_July2026_Heatwave.pdf","KB05_Supplier_Performance_Notice_Souss_Valley_Sep2026.pdf","KB06_Supply_Chain_Contingency_Playbook.pdf","KB07_Inventory_and_Replenishment_Policy.pdf","KB08_Supplier_Agreements_Summary.pdf","KB09_Midlands_DC_WMS_Upgrade_Contingency_Plan_DRAFT.pdf"], base:"files/03-knowledge-base/" },
+  { cat:"docs", title:"Question bank", meta:"Markdown + CSV with SQL", desc:"Data, document-only, hybrid and agentic questions with expected answers. Use it to check Qlik Answers, Insight Advisor or MCP before you go live.",
+    tags:["Testing"], main:{label:"Open question bank", href:"files/06-guides/question_bank.md"}, files:["question_bank.md","question_bank.csv"], base:"files/06-guides/" },
+  { cat:"session", title:"Session deck: Sheffield (latest)", meta:".pptx · 14 MB · 49 slides", desc:"The most recent delivery, 10 Nov 2026. Start here when you prepare your own session.",
+    tags:["Presenter"], main:{label:"Download deck", href:"files/05-decks/Sheffield%20University%2010-11-2026.pptx"} },
+  { cat:"session", title:"Session deck: Liverpool", meta:".pptx · 14 MB · 48 slides", desc:"The earlier delivery, 28 Oct 2026, kept for reference.",
+    tags:["Presenter"], main:{label:"Download deck", href:"files/05-decks/Liverpool%20University%2028-10-2026.pptx"} },
+  { cat:"session", title:"Hands-on demo script", meta:"PDF · 5 pages · v2", desc:"A presenter-led, ~20-minute build using the Hands On dataset: four Parquet files become a governed data product with a semantic model, then an app and a Qlik Answers question. Covers prerequisites, roles and the expected values.",
+    tags:["Presenter","Hands-on"], main:{label:"Open script", href:"files/06-guides/Retail%20Supply%20Chain%20Data%20Product%20-%20Demo%20Script.pdf"} },
+  { cat:"session", title:"Dataset summary", meta:"Markdown", desc:"Headline figures, each event's impact, the 12 storyline checks and the reference stockout model (AUC 0.71). Good for speaker notes.",
+    tags:["Reference"], main:{label:"Open summary", href:"files/06-guides/DATASET_SUMMARY.md"} },
+  { cat:"code", title:"Meadowvale data generator", meta:"Python 3.9+ · zip 290 KB", desc:"One-command build: generates the data, loads MySQL or writes files, checks the load, and regenerates every document from the real numbers. Includes the SQL, Qlik templates, theme and sample output.",
+    tags:["Files mode","MySQL mode"], main:{label:"Download zip", href:"files/01-generator/meadowvale_builder.zip"},
+    files:["README.md","build_all.py","create_unified_view.py","DBSetup.bat",".env.example","requirements.txt"], base:"files/01-generator/meadowvale_builder/" },
+  { cat:"claude", title:"Claude context files", meta:"2 Markdown files", desc:"Add these to a Claude Project, with the Qlik MCP connected to your tenant, so Claude knows which spaces to use for questions and data products.",
+    tags:["Claude","MCP"], main:{label:"Download both (zip)", href:"files/07-claude-context/claude-context-files.zip"},
+    files:["query-context.md","data-product-guidance.md"], base:"files/07-claude-context/" }
+];
+
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function enc(p){return p.split("/").map(encodeURIComponent).join("/")}
+
+function renderMaterials(filter){
+  const grid=document.getElementById("matGrid");
+  grid.innerHTML=MATERIALS.filter(m=>filter==="all"||m.cat===filter).map(m=>{
+    const tags=(m.tags||[]).map(t=>`<span class="tag">${esc(t)}</span>`).join("");
+    const files=m.files?`<details><summary>${m.files.length} file${m.files.length>1?"s":""}</summary><ul>${m.files.map(f=>`<li><a href="${enc(m.base+f)}">${esc(f)}</a></li>`).join("")}</ul></details>`:"";
+    const main=m.main?`<a class="btn line" href="${m.main.href}">${esc(m.main.label)}</a>`:"";
+    return `<article class="card mat"><div>${tags}</div><h3>${esc(m.title)}</h3><div class="meta">${esc(m.meta)}</div><p>${esc(m.desc)}</p>${files}<div class="actions">${main}</div></article>`;
+  }).join("");
+}
+
+function renderVideos(){
+  document.getElementById("videoGrid").innerHTML=CONFIG.videos.map(v=>{
+    const media=v.url
+      ? `<div class="video"><iframe src="${esc(v.url)}" title="${esc(v.title)}" allowfullscreen loading="lazy"></iframe></div>`
+      : `<div class="video">Coming soon</div>`;
+    const link=v.url?`<div class="actions"><a class="btn line" href="${esc(v.url)}" target="_blank" rel="noopener">Open in Stream</a></div>`:"";
+    return `<article class="card mat">${media}<h3>${esc(v.title)}</h3><div class="meta">${esc(v.length)}</div><p>${esc(v.desc)}</p>${link}</article>`;
+  }).join("");
+}
+
+document.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed","false"));
+  b.setAttribute("aria-pressed","true"); renderMaterials(b.dataset.f);
+}));
+
+document.getElementById("copyBtn").addEventListener("click",async e=>{
+  const box=document.getElementById("promptBox");
+  const text=box.innerText.replace(/^Copy\s*/,"").replace(/^Copied!\s*/,"");
+  try{ await navigator.clipboard.writeText(text); }
+  catch(_){ const r=document.createRange(); r.selectNodeContents(box); const s=getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand("copy"); s.removeAllRanges(); }
+  e.target.textContent="Copied!"; setTimeout(()=>e.target.textContent="Copy",1800);
+});
+
+renderMaterials("all"); renderVideos();
+</script>
+</body>
+</html>

@@ -1,0 +1,74 @@
+type,name,expression_or_field,description,number_format,synonyms
+measure,Sales,Sum([Sales Value]),Store revenue in GBP after promotional discounts.,"£#,##0","revenue, turnover, takings, sales value, sales £"
+measure,Units Sold,Sum([Units Sold]),Units sold to customers in stores.,"#,##0","volume, units, quantity sold, sales units"
+measure,Customer Demand Units,Sum([Demand Units]),"Estimated customer demand in units, including demand that could not be met because the shelf was empty.","#,##0","demand, true demand, unconstrained demand"
+measure,Forecast Units,Sum([Forecast Units]),Units forecast by the replenishment system and used to place store orders.,"#,##0","forecast, planned units, predicted sales"
+measure,Lost Sales,Sum([Lost Sales Value]),Revenue lost because products were out of stock (unmet demand x selling price).,"£#,##0","missed sales, lost revenue, stockout cost, unmet demand value, sales lost to stockouts"
+measure,Lost Units,Sum([Lost Units]),Units of customer demand that could not be met because the shelf was empty.,"#,##0","unmet demand, missed units"
+measure,Lost Sales %,Sum([Lost Sales Value]) / (Sum([Sales Value]) + Sum([Lost Sales Value])),Share of potential revenue lost to stockouts.,0.0%,"lost sales rate, sales loss %"
+measure,Availability %,1 - Sum([OOS Flag]) / Sum([Store Open Flag]),On-shelf availability: share of open store-product-days with no stockout. 100% means never out of stock.,0.0%,"on-shelf availability, OSA, in-stock rate, product availability, availability rate"
+measure,Stockout Rate %,Sum([OOS Flag]) / Sum([Store Open Flag]),Share of open store-product-days where the product ran out (lost sales or zero closing stock).,0.0%,"out of stock rate, OOS rate, stock-out rate, empty shelf rate, gaps"
+measure,Stockout Days,Sum([OOS Flag]),Number of store-product-days with a stockout.,"#,##0","out of stock days, OOS days, stockouts, number of stockouts, gaps"
+measure,Store Waste,Sum([Store Waste Cost]),Value at cost of stock written off in stores (expired or damaged).,"£#,##0","store shrink, wastage, write-offs in store, spoilage"
+measure,DC Waste,Sum([DC Waste Cost]),Value at cost of stock written off at distribution centres (too old to send to stores).,"£#,##0","warehouse waste, depot waste, DC write-offs"
+measure,Total Waste,Sum([Store Waste Cost]) + Sum([DC Waste Cost]),Total waste at cost across stores and DCs.,"£#,##0","waste, wastage, shrink, spoilage, write-offs"
+measure,Waste % of Sales,(Sum([Store Waste Cost]) + Sum([DC Waste Cost])) / Sum([Sales Value]),Total waste at cost as a share of sales.,0.0%,"waste rate, wastage %, shrink %"
+measure,Gross Margin,Sum([Sales Value]) - Sum([Cost of Sales]),Sales minus cost of goods sold (before waste).,"£#,##0","margin, profit, GM"
+measure,Gross Margin %,(Sum([Sales Value]) - Sum([Cost of Sales])) / Sum([Sales Value]),Gross margin as a share of sales.,0.0%,"margin %, GM %"
+measure,Forecast Accuracy %,1 - Sum(Fabs([Forecast Units] - [Demand Units])) / Sum([Demand Units]),1 minus weighted absolute percentage error of the forecast against customer demand.,0.0%,"forecast accuracy, WAPE, forecast error"
+measure,Forecast Bias %,Sum([Forecast Units]) / Sum([Demand Units]) - 1,"Positive = over-forecasting, negative = under-forecasting versus customer demand.",0.0%,"forecast bias, under-forecast, over-forecast"
+measure,Store Stock (latest day),"Sum({<Date={""$(=Date(Max({<[Fact Source]={'Store'}>} Date)))""}>} [Store Closing Stock])",Store closing stock in units on the latest date in the current selection.,"#,##0","store inventory, stock on hand, store stock level, inventory"
+measure,DC Stock (latest day),"Sum({<Date={""$(=Date(Max({<[Fact Source]={'Store'}>} Date)))""}>} [DC Closing Stock])",DC closing stock in units on the latest date in the current selection.,"#,##0","warehouse stock, depot inventory, DC inventory"
+measure,Average Store Stock,Sum([Store Closing Stock]) / Count(DISTINCT {<[Fact Source]={'Store'}>} Date),Average daily store closing stock in units over the selected period.,"#,##0","average inventory, avg stock"
+measure,Store Days of Cover,Sum([Store Closing Stock]) / Sum([Units Sold]),Average store stock divided by average daily sales: how many days current store stock would last.,0.0,"days cover, store cover, days of stock, weeks cover"
+measure,DC Days of Cover,Sum([DC Closing Stock]) / Sum([DC Dispatched Units]),Average DC stock divided by average daily dispatches to stores.,0.0,"warehouse cover, DC cover, depot days of stock"
+measure,DC Fill Rate to Stores %,Sum([DC Dispatched Units]) / Sum([DC Store Order Units]),Share of store order units that the DC was able to dispatch.,0.0%,"DC service level, store fill rate, warehouse fill rate, depot service level"
+measure,DC Received Units,Sum([DC Received Units]),Units received at DCs from suppliers.,"#,##0","goods received, inbound units, receipts"
+measure,DC Dispatched Units,Sum([DC Dispatched Units]),Units shipped from DCs to stores.,"#,##0","outbound units, shipments to stores, despatches"
+measure,Supplier OTIF %,Sum([OTIF Flag]) / Count([OTIF Flag]),Share of supplier purchase order lines delivered on time AND in full (by promised delivery date).,0.0%,"on time in full, OTIF, supplier service level, supplier performance, delivery performance"
+measure,Supplier On Time %,Sum([On Time Flag]) / Count([On Time Flag]),Share of purchase order lines delivered on or before the promised date.,0.0%,"on-time delivery, punctuality, OTD"
+measure,Supplier In Full %,Sum([In Full Flag]) / Count([In Full Flag]),Share of purchase order lines delivered with the full quantity.,0.0%,"in full rate, complete deliveries"
+measure,Supplier Case Fill %,Sum([PO Qty Received]) / Sum({<[PO Status]-={'Open'}>} [PO Qty Ordered]),Units received as a share of units ordered from suppliers (excluding open orders).,0.0%,"supplier fill rate, case fill, unit fill rate"
+measure,OTIF Target,Avg([Contracted OTIF Target]),Contracted supplier OTIF target.,0.0%,"OTIF SLA, contracted service level"
+measure,OTIF Gap to Target,Sum([OTIF Flag]) / Count([OTIF Flag]) - Avg([Contracted OTIF Target]),"Supplier OTIF minus contracted target, in percentage points. Negative = below target.",+0.0%;-0.0%,"OTIF shortfall, SLA gap"
+measure,Average Delivery Delay Days,Avg([PO Delay Days]),Average days late versus promised delivery date for delivered purchase order lines.,0.00,"average delay, lateness, days late"
+measure,PO Lines,Sum([PO Line Count]),Number of supplier purchase order lines.,"#,##0","purchase orders, order lines, deliveries"
+measure,Late PO Lines,Count({<[On Time Flag]={0}>} [PO Number]),Purchase order lines not delivered on the promised date (includes cancelled and rejected loads).,"#,##0","late deliveries, late orders"
+measure,Failed PO Lines,"Count({<[PO Status]={'Cancelled by supplier','Rejected - DC closed'}>} [PO Number])",Purchase order lines cancelled by the supplier or turned away by a closed DC.,"#,##0","cancelled loads, rejected deliveries, failed deliveries"
+measure,Overdue Open PO Lines,"Count({<[PO Status]={'Open'}, [PO Promised Date]={""<=$(=Date(Max({<[Fact Source]={'Store'}>} Date)))""}>} [PO Number])",Open purchase order lines already past their promised delivery date.,"#,##0","overdue orders, outstanding late orders"
+measure,Promo Sales,Sum({<[On Promo Flag]={1}>} [Sales Value]),Sales of products while on promotion.,"£#,##0","promotional sales, deal sales"
+measure,Promo Sales Share %,Sum({<[On Promo Flag]={1}>} [Sales Value]) / Sum([Sales Value]),Share of sales made on promotion.,0.0%,"promo participation, promotional mix"
+measure,Average Max Temperature,Avg([Max Temp C]),Average daily maximum temperature (C) in the store regions selected.,0.0,"temperature, weather, heat"
+measure,Stores,Count(DISTINCT StoreID),Number of stores.,"#,##0",store count
+measure,Products,Count(DISTINCT ProductID),Number of products.,"#,##0","SKU count, product count, lines"
+measure,What-if: Stores at Risk (DC outage),"Count(DISTINCT {<[Position DC]={'$(vWI_DC)'}, [Position Store Days Cover]={""<$(vWI_Days)""}>} [Position Store])",Stores that would run out of at least one product if the chosen DC stopped dispatching for the chosen number of days.,"#,##0","what if DC down, DC outage impact, stores affected"
+measure,What-if: Products at Risk (DC outage),"Count({<[Position DC]={'$(vWI_DC)'}, [Position Store Days Cover]={""<$(vWI_Days)""}>} [Position Product])",Store-product combinations that would stock out during the DC outage.,"#,##0","store-products at risk, lines at risk"
+measure,What-if: Lost Sales (DC outage),"Sum({<[Position DC]={'$(vWI_DC)'}>} RangeMax(0, $(vWI_Days) - [Position Store Days Cover]) * [Position Daily Demand] * [Position Unit Price])","Projected revenue lost if the chosen DC is down for the chosen number of days, from current store stock and recent demand.","£#,##0","what if DC down, projected lost sales, outage cost"
+measure,What-if: Lost Sales (supplier outage),"Sum({<[Position Supplier]={'$(vWI_Supplier)'}>} RangeMax(0, $(vWI_Days) - [Position Network Days Cover]) * [Position Daily Demand] * [Position Unit Price])","Projected revenue lost if the chosen supplier stops shipping for the chosen number of days, using store plus DC stock.","£#,##0","what if supplier fails, supplier outage impact"
+measure,What-if: First Stockout Day,Floor(Min({<[Position DC]={'$(vWI_DC)'}>} [Position Store Days Cover])) + 1,Day of the outage on which the first product runs out (day 1 = the first day of the outage).,0,"when do we run out, first stockout"
+dimension,Date,Date,Calendar date.,,day
+dimension,Week Starting,[Week Starting],Monday of the week.,,"week, week commencing"
+dimension,Year Month,[Year Month],Calendar month.,,month
+dimension,Year Quarter,[Year Quarter],Calendar quarter.,,quarter
+dimension,Year,Year,Calendar year.,,year
+dimension,Day of Week,[Day of Week],Day of the week.,,weekday
+dimension,Season,Season,"Winter, Spring, Summer, Autumn.",,season
+dimension,Store,[Store Name],Store name.,,"shop, branch, outlet"
+dimension,Store Format,[Store Format],"Large (superstore), Metro (mid-size) or Express (convenience).",,"format, store type, store size"
+dimension,Region,Region,"Store region: North, Midlands, South.",,"area, geography"
+dimension,Store Location,[Store Location],Store map point.,,"map, location"
+dimension,DC,[DC Name],Distribution centre that holds the stock / replenishes the store.,,"distribution centre, distribution center, warehouse, depot"
+dimension,Category,Category,Fresh Produce or Chilled Dairy.,,department
+dimension,Subcategory,Subcategory,"e.g. Berries, Milk, Yoghurt, Salad & Leaves.",,"product group, sub-category"
+dimension,Product,Product,Product name with pack size.,,"item, SKU, line"
+dimension,Product Line,[Product Line],Product name without pack size.,,product family
+dimension,Pack Type,[Pack Type],Standard or Big Pot (large yoghurt pots).,,pack format
+dimension,Supplier,Supplier,Supplier name.,,"vendor, grower, producer"
+dimension,Supplier Country,[Supplier Country],Supplier country of origin.,,"origin, source country"
+dimension,Sourcing,Sourcing,Imported or UK sourced.,,imported vs domestic
+dimension,Disruption Event,[Event Name],"Supply chain disruption active on the date (e.g. North DC WMS cyber incident, July 2026 heatwave).",,"event, incident, disruption, outage"
+dimension,Event Type,[Event Type],"DC outage, supplier/transport disruption, weather, promotion planning failure.",,incident type
+dimension,Promotion,[Promotion],Promotion name.,,"promo, deal, offer"
+dimension,Promo Uplift In Forecast,[Promo Uplift In Forecast],Whether the promotional uplift was loaded into the forecast.,,promo forecast
+dimension,PO Status,[PO Status],"Delivered, Delivered late, Delivered short, Cancelled by supplier, Rejected - DC closed, Open.",,"delivery status, order status"
+dimension,Holiday,Holiday,Bank holiday name.,,bank holiday
