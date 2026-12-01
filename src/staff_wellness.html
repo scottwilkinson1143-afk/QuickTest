@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workforce Wellbeing</title>
+  <link rel="stylesheet" href="wellbeing-mashup.css">
+
+  <script>
+    /* ------------------------------------------------------------------
+       CONFIG – everything organisation- and tenant-specific lives here.
+       Opened from file:// (or with ?demo) the page runs on built-in demo
+       data so the layout can be previewed without signing in.
+       ------------------------------------------------------------------ */
+    window.WB_CONFIG = {
+      orgName:     "Ambulance Service",
+      productName: "Workforce Wellbeing",
+      host:        "https://ukdemosaas.eu.qlikcloud.com",
+      clientId:    "a6c0a95b5e3ad86f95aa94a9de35c610",
+      redirectUri: location.origin + location.pathname.replace(/[^/]*$/, "") + "oauth_callback.html",
+      appId:       "4fca7aaf-fdf0-4d59-9b21-6252833d9484",
+      theme:       "ambulance-wellbeing",
+      staffField:  "Staff ID",
+
+      // Sheets in the Qlik app, used for "Open in Qlik" links
+      sheets: {
+        overview:   { id: "eed5a45b-ea69-491d-a08b-cacbd0828352", title: "1. Wellbeing Overview" },
+        teamLeader: { id: "12fa2dc8-0aae-450a-b3c6-7e92499b1534", title: "2. Team Leader View" },
+        absence:    { id: "da1e28d3-8512-4e5a-a0f0-47ffefea8875", title: "3. Absence, Retention and Training" },
+        pressure:   { id: "1083cd42-9c04-4275-b959-e1e437e09d9c", title: "4. Operational Pressure" }
+      },
+
+      // Native Qlik objects still embedded as-is
+      objects: {
+        filters: "2a2bd76a-a3f7-44db-be46-84711951e8ef"   // Filters pane on 1. Wellbeing Overview
+      },
+
+      // Master measures (library IDs) used in hypercubes
+      lib: {
+        headcount:     "b9b8c146-0f52-4755-9465-030f58ed3cb7",
+        redToday:      "145ee65e-24e3-4f24-ba75-dca93d078fa5",
+        avgStress:     "765e0d58-bee8-453d-89c9-f070e61b6bb9",
+        avgFatigue:    "6c1fa77d-940c-458b-8b5a-a50becdd07a1",
+        sicknessPct:   "8ca2fc7b-ef71-433e-a1a3-d709613d8aeb",
+        welfareOnTime: "15a8970a-29ad-477b-9d99-c2e2de0130e5",
+        pctAmber:      "4a098d32-6697-4c8c-8fa7-64cab7e78e11",
+        pctRed:        "a4cce8c3-af90-4a6f-9eb9-9bf9d2a5c989",
+        missedBreaks:  "5e8b5095-0ebb-4896-979d-6c1302a86d37",
+        overrunPct:    "efce1f25-86da-4759-920f-878359bb6818"
+      },
+
+      // Pressure (stress) score thresholds defined in the app
+      stressAmber: 38,
+      stressRed:   55,
+      watchListSize: 15
+    };
+  </script>
+</head>
+<body>
+
+  <header class="wb-header">
+    <div class="wb-header__inner">
+      <a class="wb-wordmark" href="#/">
+        <strong data-bind="productName">Workforce Wellbeing</strong>
+        <span><span data-bind="orgName">Ambulance Service</span> · fatigue &amp; stress insight</span>
+      </a>
+      <div class="wb-header__meta">
+        <form class="wb-search" id="staffSearch" role="search">
+          <input id="staffQuery" list="staffList" aria-label="Find staff" placeholder="Staff ID or name" autocomplete="off">
+          <datalist id="staffList"></datalist>
+          <button type="submit">Open</button>
+        </form>
+        <a class="wb-link" id="openApp" target="_blank" rel="noopener">Open Qlik app</a>
+      </div>
+    </div>
+  </header>
+  <div class="wb-stripe" aria-hidden="true"></div>
+
+  <nav class="wb-nav" aria-label="Sections">
+    <ul>
+      <li><a href="#/" data-nav="overview">Overview</a></li>
+      <li><a href="#/" data-nav="person">Staff drill-down</a></li>
+    </ul>
+  </nav>
+
+  <!-- =================== OVERVIEW =================== -->
+  <main class="wb-main" data-view="overview">
+    <h1 class="wb-page-title">Overview</h1>
+    <p class="wb-lede">Workforce wellbeing, sickness and service pressure across areas and service lines.</p>
+    <p class="wb-status" id="status"></p>
+    <div class="wb-selbar" id="selbar"></div>
+
+    <section class="wb-grid">
+      <article class="wb-card span-4"><div class="wb-card__body"><p class="wb-kpi__label">Average headcount</p><p class="wb-kpi__value" id="kHead">–</p><p class="wb-kpi__delta" id="kAsOf">–</p></div></article>
+      <article class="wb-card wb-card--alert span-4"><div class="wb-card__body"><p class="wb-kpi__label">Staff in red band (latest day)</p><p class="wb-kpi__value" id="kRed">–</p><p class="wb-kpi__delta">Sustained high pressure score</p></div></article>
+      <article class="wb-card span-4"><div class="wb-card__body"><p class="wb-kpi__label">Welfare checks on time</p><p class="wb-kpi__value" id="kWelfare">–</p><p class="wb-kpi__delta">Completed within 72 h</p></div></article>
+      <article class="wb-card span-4"><div class="wb-card__body"><p class="wb-kpi__label">Average pressure score (0–100)</p><p class="wb-kpi__value" id="kStress">–</p><p class="wb-kpi__delta">Amber ≥ 38 · Red ≥ 55</p></div></article>
+      <article class="wb-card span-4"><div class="wb-card__body"><p class="wb-kpi__label">Average fatigue index (0–100)</p><p class="wb-kpi__value" id="kFatigue">–</p><p class="wb-kpi__delta">From shift pattern analysis</p></div></article>
+      <article class="wb-card span-4"><div class="wb-card__body"><p class="wb-kpi__label">Sickness absence</p><p class="wb-kpi__value" id="kSick">–</p><p class="wb-kpi__delta">Sickness ÷ (sickness + worked hours)</p></div></article>
+
+      <article class="wb-card span-8">
+        <header class="wb-card__head"><h2 class="wb-card__title">Share of staff days in amber and red</h2><p class="wb-card__sub">By month</p></header>
+        <div class="wb-card__body">
+          <div class="wb-chart-legend"><span><i style="background:#FFB81C"></i>Amber</span><span><i style="background:#DA291C"></i>Red</span></div>
+          <div id="trendChart"></div>
+        </div>
+      </article>
+      <article class="wb-card span-4">
+        <header class="wb-card__head"><h2 class="wb-card__title">Filters</h2><p class="wb-card__sub">Native Qlik filter pane – drives every visual</p></header>
+        <div class="wb-card__body"><div class="wb-slot wb-embed" data-object="filters"></div></div>
+      </article>
+
+      <article class="wb-card span-12">
+        <header class="wb-card__head"><h2 class="wb-card__title">Pressure by service line</h2><p class="wb-card__sub">Average pressure score (marker = amber threshold), share of days in red, missed breaks per shift</p></header>
+        <div class="wb-card__body"><div class="wb-bars" id="serviceBars"></div></div>
+      </article>
+
+      <article class="wb-card wb-card--alert span-12">
+        <header class="wb-card__head"><h2 class="wb-card__title">Watch list – latest day</h2><p class="wb-card__sub">Highest pressure scores. Select a person to drill down.</p></header>
+        <div class="wb-card__body">
+          <table class="wb-table">
+            <thead><tr><th>Staff ID</th><th>Name</th><th>Role</th><th>Site</th><th>Service line</th><th class="num">Pressure</th><th class="num">Fatigue</th><th>Band</th></tr></thead>
+            <tbody id="watchList"><tr><td colspan="8" class="wb-empty">Loading…</td></tr></tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="wb-card span-12">
+        <header class="wb-card__head"><h2 class="wb-card__title">Open in Qlik Sense</h2><p class="wb-card__sub">Full analysis sheets in the app</p></header>
+        <div class="wb-card__body"><div class="wb-links" id="sheetLinks"></div></div>
+      </article>
+    </section>
+  </main>
+
+  <!-- =================== PERSON DRILL-DOWN =================== -->
+  <main class="wb-main" data-view="person" hidden>
+    <div class="wb-breadcrumb"><a href="#/">Overview</a> › Staff drill-down</div>
+
+    <div class="wb-person">
+      <div class="wb-avatar" id="pAvatar">–</div>
+      <div>
+        <h1 class="wb-person__name" id="pName">–</h1>
+        <p class="wb-person__meta" id="pMeta">–</p>
+      </div>
+      <div class="wb-person__status">
+        <span class="wb-tag" id="pTag">–</span>
+        <p style="margin:8px 0 0"><a class="wb-link" id="pOpen" target="_blank" rel="noopener">Team Leader View for this person</a></p>
+      </div>
+    </div>
+
+    <section class="wb-grid">
+      <article class="wb-card span-3"><div class="wb-card__body"><p class="wb-kpi__label">Pressure score (latest)</p><p class="wb-kpi__value" id="pkStress">–</p><p class="wb-kpi__delta" id="pkStressD">–</p></div></article>
+      <article class="wb-card span-3"><div class="wb-card__body"><p class="wb-kpi__label">Fatigue index (latest)</p><p class="wb-kpi__value" id="pkFatigue">–</p><p class="wb-kpi__delta" id="pkFatigueD">–</p></div></article>
+      <article class="wb-card span-3"><div class="wb-card__body"><p class="wb-kpi__label">Hours – last 7 / 28 days</p><p class="wb-kpi__value" id="pkHours">–</p><p class="wb-kpi__delta" id="pkHours28">–</p></div></article>
+      <article class="wb-card span-3"><div class="wb-card__body"><p class="wb-kpi__label">Quick returns (&lt; 11 h rest, 28d)</p><p class="wb-kpi__value" id="pkQuick">–</p><p class="wb-kpi__delta">Working Time Regulations check</p></div></article>
+
+      <article class="wb-card span-8">
+        <header class="wb-card__head"><h2 class="wb-card__title">Pressure and fatigue – last 28 days</h2><p class="wb-card__sub">Shaded bands show amber (38) and red (55) pressure thresholds</p></header>
+        <div class="wb-card__body">
+          <div class="wb-chart-legend"><span><i style="background:#003087"></i>Pressure score</span><span><i style="background:#00A499"></i>Fatigue index</span></div>
+          <div id="personChart"></div>
+        </div>
+      </article>
+      <article class="wb-card span-4">
+        <header class="wb-card__head"><h2 class="wb-card__title">Profile</h2><p class="wb-card__sub">Current record</p></header>
+        <div class="wb-card__body"><dl class="wb-dl" id="pProfile"></dl></div>
+      </article>
+
+      <article class="wb-card span-7">
+        <header class="wb-card__head"><h2 class="wb-card__title">Shift pattern – 28 days</h2><p class="wb-card__sub">Hours worked (D = day, N = night), coloured by that day's risk band</p></header>
+        <div class="wb-card__body">
+          <div class="wb-shifts" id="pShifts"></div>
+          <div class="wb-legend">
+            <span><i style="background:#E8EDEE"></i>Rest / not rostered</span>
+            <span><i style="background:#BFE3CC"></i>Green</span>
+            <span><i style="background:#FFDE94"></i>Amber</span>
+            <span><i style="background:#F2A59E"></i>Red</span>
+          </div>
+        </div>
+      </article>
+      <article class="wb-card wb-card--alert span-5">
+        <header class="wb-card__head"><h2 class="wb-card__title">Contributing factors</h2><p class="wb-card__sub">Latest day, with 28-day shift totals</p></header>
+        <div class="wb-card__body"><dl class="wb-dl" id="pFactors"></dl></div>
+      </article>
+
+      <article class="wb-card span-12">
+        <header class="wb-card__head"><h2 class="wb-card__title">Welfare checks</h2><p class="wb-card__sub">Raised for this person (any period in the app)</p></header>
+        <div class="wb-card__body">
+          <table class="wb-table">
+            <thead><tr><th>Check</th><th>Raised</th><th>Trigger</th><th>Status</th><th>Outcome</th><th>Assigned to</th></tr></thead>
+            <tbody id="pWelfare"></tbody>
+          </table>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <footer class="wb-footer">
+    <div class="wb-footer__inner">
+      Demonstration only – all staff data is synthetic. Not an official NHS or ambulance trust product.
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    const cfg = window.WB_CONFIG;
+    const LIVE = !/YOUR-/.test(cfg.host + cfg.appId + cfg.clientId)
+                 && location.protocol !== "file:" && !/[?&]demo\b/.test(location.search);
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const fmt = (v, d = 0) => v == null || isNaN(v) ? "–" : Number(v).toLocaleString("en-GB", { maximumFractionDigits: d, minimumFractionDigits: d });
+    const pct = (v, d = 1) => v == null || isNaN(v) ? "–" : (v * 100).toFixed(d) + "%";
+    const bandOf = s => s >= cfg.stressRed ? "Red" : s >= cfg.stressAmber ? "Amber" : "Green";
+    const tagCls = b => ({ Red: "red", Amber: "amber", Green: "green" }[b] || "green");
+    const status = (msg, err) => { $("status").textContent = msg || ""; $("status").className = "wb-status" + (err ? " wb-status--err" : ""); };
+
+    /* ---- Branding & links ---- */
+    document.querySelectorAll("[data-bind]").forEach(el => el.textContent = cfg[el.dataset.bind]);
+    document.title = `${cfg.productName} – ${cfg.orgName}`;
+    const appUrl = `${cfg.host}/sense/app/${cfg.appId}`;
+    const sheetUrl = (sheet, sel) => `${appUrl}/sheet/${sheet}/state/analysis` +
+      (sel ? `/select/${encodeURIComponent(sel.field)}/${encodeURIComponent(sel.value)}` : "");
+    $("openApp").href = sheetUrl(cfg.sheets.overview.id);
+    $("sheetLinks").innerHTML = Object.values(cfg.sheets)
+      .map(s => `<a class="wb-link" target="_blank" rel="noopener" href="${sheetUrl(s.id)}">${esc(s.title)}</a>`).join("");
+
+    /* ================================================================
+       DATA SOURCES – same shapes from Qlik hypercubes or demo data
+       ================================================================ */
+
+    // ---------- Qlik (hypercubes over the qlik-embed session) ----------
+    const Q = {
+      doc: null, objs: {},
+      async connect() {
+        const tag = document.createElement("script");
+        tag.src = "https://cdn.jsdelivr.net/npm/@qlik/embed-web-components@1/dist/index.min.js";
+        tag.crossOrigin = "anonymous";
+        Object.assign(tag.dataset, { host: cfg.host, clientId: cfg.clientId, redirectUri: cfg.redirectUri, accessTokenStorage: "session" });
+        document.head.appendChild(tag);
+
+        // Selections bar doubles as the session handle for getDoc()
+        const sel = document.createElement("qlik-embed");
+        sel.setAttribute("ui", "analytics/selections");
+        sel.setAttribute("app-id", cfg.appId);
+        sel.setAttribute("context___json", JSON.stringify({ theme: cfg.theme }));
+        $("selbar").appendChild(sel);
+
+        document.querySelectorAll(".wb-slot").forEach(s => {
+          const el = document.createElement("qlik-embed");
+          el.setAttribute("ui", "analytics/chart");
+          el.setAttribute("app-id", cfg.appId);
+          el.setAttribute("object-id", cfg.objects[s.dataset.object]);
+          el.setAttribute("context___json", JSON.stringify({ theme: cfg.theme }));
+          el.className = s.className.replace("wb-slot", "").trim();
+          s.replaceWith(el);
+        });
+
+        await customElements.whenDefined("qlik-embed");
+        const api = await sel.getRefApi();
+        this.doc = await api.getDoc();
+      },
+      dim: f => ({ qDef: { qFieldDefs: [f] }, qNullSuppression: true }),
+      lib: id => ({ qLibraryId: id, qDef: {} }),
+      exp: e => ({ qDef: { qDef: e } }),
+      // Create (or replace) a session hypercube; calls onData(rows) now and on every selection change
+      async cube(key, def, onData) {
+        if (this.objs[key]) { try { await this.doc.destroySessionObject(this.objs[key].id); } catch (e) {} }
+        const width = def.qDimensions.length + def.qMeasures.length;
+        const props = { qInfo: { qType: "wb-cube" }, qHyperCubeDef: Object.assign({
+          qSuppressZero: true, qSuppressMissing: true,
+          qInitialDataFetch: [{ qTop: 0, qLeft: 0, qWidth: width, qHeight: def.qHeight || Math.floor(9000 / width) }]
+        }, def) };
+        delete props.qHyperCubeDef.qHeight;
+        const obj = await this.doc.createSessionObject(props);
+        this.objs[key] = obj;
+        const pull = async () => {
+          const l = await obj.getLayout();
+          const m = (l.qHyperCube.qDataPages[0] || { qMatrix: [] }).qMatrix;
+          onData(m.map(r => r.map(c => ({ n: c.qIsNull ? null : (isNaN(c.qNum) ? null : c.qNum), t: c.qText }))));
+        };
+        obj.on("changed", () => pull().catch(console.error));
+        await pull();
+      },
+      overview(cb) {
+        const L = cfg.lib;
+        this.cube("kpis", { qDimensions: [], qMeasures: [L.headcount, L.redToday, L.welfareOnTime, L.avgStress, L.avgFatigue, L.sicknessPct].map(this.lib)
+          .concat(this.exp("Date(Max({<[Fact Type]={'Wellbeing'}>} Date))")) }, rows => {
+          const r = rows[0] || [];
+          cb.kpis({ head: r[0]?.n, red: r[1]?.n, welfare: r[2]?.n, stress: r[3]?.n, fatigue: r[4]?.n, sick: r[5]?.n, asOf: r[6]?.t });
+        });
+        this.cube("trend", { qDimensions: [this.dim("Month Year")], qMeasures: [this.lib(L.pctAmber), this.lib(L.pctRed)],
+          qInterColumnSortOrder: [0] }, rows => cb.trend(rows.map(r => ({ label: r[0].t, a: r[1].n, r: r[2].n }))));
+        this.cube("service", { qDimensions: [this.dim("Service Line")], qMeasures: [this.lib(L.avgStress), this.lib(L.pctRed), this.lib(L.missedBreaks)],
+          qInterColumnSortOrder: [1, 0] }, rows => cb.service(rows.map(r => ({ name: r[0].t, stress: r[1].n, red: r[2].n, breaks: r[3].n }))
+            .sort((a, b) => (b.stress ?? 0) - (a.stress ?? 0))));
+        const W = "{<[Fact Type]={'Wellbeing'},[Latest Day Flag]={1}>}";
+        const watch = { qDimensions: [this.dim(cfg.staffField)], qMeasures: [
+            this.exp(`MaxString(${W} [Staff Name])`), this.exp(`MaxString(${W} [Role])`), this.exp(`MaxString(${W} [Site])`),
+            this.exp(`MaxString(${W} [Service Line])`), this.exp(`Avg(${W} [Stress Score])`), this.exp(`Avg(${W} [Fatigue Index])`),
+            this.exp(`MaxString(${W} [Risk Band])`)],
+          qInterColumnSortOrder: [5, 0], qHeight: cfg.watchListSize };
+        watch.qMeasures[4].qSortBy = { qSortByNumeric: -1 };
+        this.cube("watch", watch, rows => cb.watch(rows.map(r => ({ id: r[0].t, name: r[1].t, role: r[2].t, site: r[3].t,
+          service: r[4].t, stress: r[5].n, fatigue: r[6].n, band: r[7].t }))));
+      },
+      async findStaff(q) {
+        // Search by ID or name across all staff
+        const S = `{<[Fact Type]={'Wellbeing'},[Latest Day Flag]={1}>}`;
+        const probe = await this.doc.createSessionObject({ qInfo: { qType: "wb-search" }, qHyperCubeDef: {
+          qDimensions: [this.dim(cfg.staffField)], qMeasures: [this.exp(`MaxString(${S} [Staff Name])`)], qSuppressZero: true,
+          qInitialDataFetch: [{ qTop: 0, qLeft: 0, qWidth: 2, qHeight: 4000 }] } });
+        const l = await probe.getLayout();
+        await this.doc.destroySessionObject(l.qInfo.qId);
+        const rows = l.qHyperCube.qDataPages[0].qMatrix.map(r => ({ id: r[0].qText, name: r[1].qText }));
+        const lq = q.toLowerCase();
+        return rows.find(r => r.id.toLowerCase() === lq) || rows.find(r => (r.name || "").toLowerCase().includes(lq));
+      },
+      person(id, cb) {
+        const sid = id.replace(/'/g, "''");
+        const P = (ft, extra = "") => `{<[${cfg.staffField}]={'${sid}'},[Fact Type]={'${ft}'}${extra}>}`;
+        const WL = P("Wellbeing", ",[Latest Day Flag]={1}"), W28 = P("Wellbeing", ",[Last 28 Days Flag]={1}"), S28 = P("Shift", ",[Last 28 Days Flag]={1}");
+        // Profile + latest factors (no dimensions)
+        const f = ["Staff Name","Role","Staff Group","Pay Band","Contract Type","FTE","Rota Line","Start Date","Team","Team Leader","Site","Service Line","Operating Area"];
+        this.cube("pProfile", { qDimensions: [], qMeasures: [
+            ...f.map(x => this.exp(x === "Start Date" ? `Date(Max(${WL} [Start Date]),'DD/MM/YYYY')` : `MaxString(${WL} [${x}])`)),
+            ...["Stress Score","Fatigue Index","Hours 7d","Hours 28d","Consecutive Shifts","Nights 7d","Quick Returns 28d","Overrun Mins 28d","Trauma Exposures 28d"]
+              .map(x => this.exp(`Avg(${WL} [${x}])`)),
+            this.exp(`MaxString(${WL} [Risk Band])`),
+            this.exp(`Sum(${S28} [Shift Count])`), this.exp(`Sum(${S28} [Worked Hours])`), this.exp(`Sum(${S28} [Overrun Flag])`),
+            this.exp(`Sum(${S28} [Missed Breaks])`), this.exp(`Sum(${S28} [Overtime Flag])`), this.exp(`Sum(${S28} [Difficult Calls])`),
+            this.exp(`Sum(${S28} [Traumatic Exposures])`), this.exp(`Sum(${S28} [Jobs or Calls])`)
+          ] }, rows => {
+          const r = rows[0]; if (!r) return cb.profile(null);
+          const t = i => r[i].t === "-" ? "" : r[i].t, n = i => r[i].n, o = f.length;
+          cb.profile({ id, name: t(0), role: t(1), group: t(2), band: t(3), contract: t(4), fte: t(5), rota: t(6), start: t(7),
+            team: t(8), leader: t(9), site: t(10), service: t(11), area: t(12),
+            stress: n(o), fatigue: n(o+1), h7: n(o+2), h28: n(o+3), consec: n(o+4), nights: n(o+5), quick: n(o+6), overrun: n(o+7), trauma: n(o+8),
+            risk: t(o+9), shifts: n(o+10), hours: n(o+11), overruns: n(o+12), breaks: n(o+13), overtime: n(o+14), difficult: n(o+15),
+            exposures: n(o+16), jobs: n(o+17) });
+        });
+        // Daily series (28 days)
+        this.cube("pDaily", { qDimensions: [this.dim("Date")], qMeasures: [
+            this.exp(`Avg(${W28} [Stress Score])`), this.exp(`Avg(${W28} [Fatigue Index])`),
+            this.exp(`Sum(${S28} [Worked Hours])`), this.exp(`MaxString(${S28} [Shift Type])`), this.exp(`MaxString(${W28} [Risk Band])`)],
+          qInterColumnSortOrder: [0] }, rows => cb.daily(rows.map(r => ({ date: r[0].t, stress: r[1].n, fatigue: r[2].n, hours: r[3].n, type: r[4].t, band: r[5].t }))));
+        // Welfare checks
+        const WC = P("Welfare Check");
+        const raised = Object.assign(this.exp(`Timestamp(Max(${WC} [Welfare Raised]),'DD/MM/YYYY hh:mm')`), { qSortBy: { qSortByNumeric: -1 } });
+        this.cube("pWelfare", { qDimensions: [this.dim("Welfare Check ID")], qMeasures: [
+            raised, this.exp(`MaxString(${WC} [Welfare Trigger])`),
+            this.exp(`MaxString(${WC} [Welfare Status])`), this.exp(`MaxString(${WC} [Welfare Outcome])`), this.exp(`MaxString(${WC} [Check Assigned To])`)],
+          qInterColumnSortOrder: [1, 0] }, rows => cb.welfare(rows.map(r => ({ id: r[0].t, raised: r[1].t, trigger: r[2].t, status: r[3].t, outcome: r[4].t, assigned: r[5].t }))));
+      }
+    };
+
+    // ---------- Demo data (preview without a tenant) ----------
+    const D = (() => {
+      const first = ["Steve","George","Jack","Emily","Harry","Arjun","Isla","Sophie","Olivia","Liam","Amara","Noah","Grace","Ethan","Mia"];
+      const last  = ["Young","Martin","Thompson","Walker","Young","Thompson","Jones","Clarke","Patel","Hughes","Okafor","Evans","Owusu","Wright","Shah"];
+      const roles = [["Dispatcher","Northern Emergency Operations Centre","999 emergency operations centre"],
+                     ["NHS 111 clinical advisor","NHS 111 Centre North","NHS 111"],["Paramedic","Station 12","Emergency crews"],
+                     ["Emergency care assistant","Station 4","Emergency crews"],["Specialist paramedic","Station 9","Solo response"],
+                     ["PTS booking agent","PTS Hub South","Patient transport bookings"]];
+      const rng = seed => { let h = 0; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+        return () => (h = (h * 1664525 + 1013904223) >>> 0) / 4294967296; };
+      const staff = first.map((f, i) => { const ro = roles[i % roles.length];
+        return { id: "S00" + (1240 + i * 37), name: `${f} ${last[i]}`, role: ro[0], site: ro[1], service: ro[2],
+                 stress: Math.max(12, 100 - i * 5.6), fatigue: 62 - i * 2.1 }; });
+      staff.forEach(s => s.band = bandOf(s.stress));
+      return {
+        overview(cb) {
+          cb.kpis({ head: 2412, red: 186, welfare: 0.83, stress: 34.6, fatigue: 38.9, sick: 0.068, asOf: "30/11/2026" });
+          const m = ["Dec 2025","Jan 2026","Feb 2026","Mar 2026","Apr 2026","May 2026","Jun 2026","Jul 2026","Aug 2026","Sep 2026","Oct 2026","Nov 2026"];
+          const a = [.27,.31,.29,.24,.21,.19,.18,.2,.19,.22,.25,.28], r = [.09,.13,.11,.08,.06,.05,.05,.06,.06,.07,.09,.11];
+          cb.trend(m.map((label, i) => ({ label, a: a[i], r: r[i] })));
+          cb.service([["999 emergency operations centre",44.1,.14,.41],["NHS 111",39.8,.11,.36],["Emergency crews",36.2,.08,.52],
+                      ["Solo response",31.5,.06,.33],["Patient transport bookings",24.9,.03,.12]]
+                      .map(([name, stress, red, breaks]) => ({ name, stress, red, breaks })));
+          cb.watch(staff);
+        },
+        async findStaff(q) { const lq = q.toLowerCase();
+          return staff.find(s => s.id.toLowerCase() === lq) || staff.find(s => s.name.toLowerCase().includes(lq)); },
+        person(id, cb) {
+          const s = staff.find(x => x.id === id) || { ...staff[0], id };
+          const r = rng(id), days = [];
+          let st = s.stress - 14, fa = s.fatigue - 15, cyc = Math.floor(r() * 8);
+          for (let i = 0; i < 28; i++) {
+            const pos = (i + cyc) % 8, on = pos < 4, type = on ? (pos < 2 ? "Day" : "Night") : null;
+            const hours = on ? 12 + Math.round(r() * 30) / 100 : 0;
+            st = Math.max(5, Math.min(100, st + (on ? 4 + r() * 4 : -6)));
+            fa = Math.max(10, Math.min(95, fa + (on ? (type === "Night" ? 7 : 3) : -5) + (r() - .5) * 4));
+            const d = new Date(2026, 10, 3 + i);
+            days.push({ date: d.toLocaleDateString("en-GB"), stress: st, fatigue: fa, hours, type, band: bandOf(st) });
+          }
+          days[27].stress = s.stress; days[27].fatigue = s.fatigue; days[27].band = s.band;
+          const worked = days.filter(d => d.hours);
+          cb.profile({ id, name: s.name, role: s.role, group: s.service === "Emergency crews" ? "Registered ambulance" : "Control room",
+            band: "Band 5", contract: "Permanent", fte: "1", rota: "4 on 4 off (D D N N)", start: "14/03/2019", team: "Team B",
+            leader: "Alex Morgan", site: s.site, service: s.service, area: "North",
+            stress: s.stress, fatigue: s.fatigue, h7: 48.6, h28: worked.reduce((a, d) => a + d.hours, 0), consec: 4, nights: 2,
+            quick: Math.round(r() * 4), overrun: Math.round(60 + r() * 200), trauma: Math.round(r() * 5), risk: s.band,
+            shifts: worked.length, hours: worked.reduce((a, d) => a + d.hours, 0), overruns: Math.round(r() * 6), breaks: Math.round(r() * 9),
+            overtime: Math.round(r() * 3), difficult: s.service.match(/999|111|transport/) ? Math.round(10 + r() * 30) : 0,
+            exposures: Math.round(r() * 6), jobs: Math.round(worked.length * (s.service.match(/999|111/) ? 38 : 6)) });
+          cb.daily(days);
+          cb.welfare(s.stress >= cfg.stressRed ? [
+            { id: "WC-" + id.slice(-4) + "-2", raised: "24/11/2026 08:15", trigger: "Sustained red band", status: "Open", outcome: "", assigned: "Alex Morgan" },
+            { id: "WC-" + id.slice(-4) + "-1", raised: "02/10/2026 19:40", trigger: "Traumatic incident", status: "Completed", outcome: "Support offered – accepted", assigned: "Alex Morgan" }] : []);
+        }
+      };
+    })();
+
+    const SRC = LIVE ? Q : D;
+
+    /* ================================================================
+       RENDERERS (pure SVG / HTML – no chart library)
+       ================================================================ */
+    function lineChart(el, labels, series, opts = {}) {
+      const W = 820, H = 240, L = 40, R = 12, T = 10, B = 30;
+      const n = labels.length; if (!n) { el.innerHTML = `<p class="wb-empty">No data for the current selection.</p>`; return; }
+      const max = opts.max ?? (Math.max(...series.flatMap(s => s.values).filter(v => v != null)) * 1.15 || 1);
+      const x = i => L + (n === 1 ? (W - L - R) / 2 : i * (W - L - R) / (n - 1)), y = v => T + (H - T - B) * (1 - v / max);
+      const ticks = 5, fmtY = opts.fmtY || (v => fmt(v));
+      let g = "";
+      (opts.bands || []).forEach(b => g += `<rect x="${L}" width="${W - L - R}" y="${y(Math.min(b.to, max))}" height="${y(b.from) - y(Math.min(b.to, max))}" fill="${b.color}"/>`);
+      for (let k = 0; k <= ticks; k++) { const v = max * k / ticks;
+        g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#E8EDEE"/><text x="${L - 6}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="#768692">${fmtY(v)}</text>`; }
+      const step = Math.ceil(n / 12);
+      labels.forEach((lb, i) => { if (i % step === 0 || i === n - 1)
+        g += `<text x="${x(i)}" y="${H - 8}" font-size="11" text-anchor="middle" fill="#768692">${esc(lb)}</text>`; });
+      series.forEach(s => {
+        const pts = s.values.map((v, i) => v == null ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`).filter(Boolean).join(" ");
+        g += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+        s.values.forEach((v, i) => { if (v != null) g += `<circle cx="${x(i)}" cy="${y(v)}" r="${i === n - 1 ? 4.5 : 2.5}" fill="${s.color}"><title>${esc(labels[i])}: ${fmtY(v)}</title></circle>`; });
+      });
+      el.innerHTML = `<svg class="wb-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label || "Line chart")}">${g}</svg>`;
+    }
+
+    const renderOverview = {
+      kpis(k) {
+        $("kHead").textContent = fmt(k.head); $("kRed").textContent = fmt(k.red); $("kWelfare").textContent = pct(k.welfare, 0);
+        $("kStress").textContent = fmt(k.stress, 1); $("kFatigue").textContent = fmt(k.fatigue, 1); $("kSick").textContent = pct(k.sick, 1);
+        $("kAsOf").textContent = k.asOf ? `Data up to ${k.asOf}` : "";
+      },
+      trend(rows) {
+        lineChart($("trendChart"), rows.map(r => r.label), [
+          { values: rows.map(r => r.a), color: "#FFB81C" }, { values: rows.map(r => r.r), color: "#DA291C" }],
+          { fmtY: v => Math.round(v * 100) + "%", label: "Share of staff days in amber and red by month" });
+      },
+      service(rows) {
+        const max = 100, thr = cfg.stressAmber / max * 100;
+        $("serviceBars").innerHTML = `<div class="wb-bars__h">Service line</div><div class="wb-bars__h">Average pressure score</div>
+          <div class="wb-bars__h num">% red</div><div class="wb-bars__h num">Missed breaks / shift</div>` +
+          rows.map(r => { const c = r.stress >= cfg.stressRed ? "#DA291C" : r.stress >= cfg.stressAmber ? "#FFB81C" : "#005EB8";
+            return `<div>${esc(r.name)}</div>
+              <div class="wb-bar" title="${fmt(r.stress, 1)}"><span style="width:${Math.min(100, r.stress / max * 100)}%;background:${c}"></span><b style="left:${thr}%"></b></div>
+              <div class="num">${pct(r.red)}</div><div class="num">${fmt(r.breaks, 2)}</div>`; }).join("");
+      },
+      watch(rows) {
+        $("watchList").innerHTML = rows.length ? rows.map(p => `<tr data-staff="${esc(p.id)}" tabindex="0">
+          <td>${esc(p.id)}</td><td>${esc(p.name)}</td><td>${esc(p.role)}</td><td>${esc(p.site)}</td><td>${esc(p.service)}</td>
+          <td class="num">${fmt(p.stress, 1)}</td><td class="num">${fmt(p.fatigue, 1)}</td>
+          <td><span class="wb-tag wb-tag--${tagCls(p.band)}">${esc(p.band)}</span></td></tr>`).join("")
+          : `<tr><td colspan="8" class="wb-empty">No staff for the current selection.</td></tr>`;
+        $("staffList").innerHTML = rows.map(p => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+      }
+    };
+
+    let dailyCache = [];
+    const renderPerson = {
+      profile(p) {
+        if (!p) { $("pName").textContent = "No record found"; return; }
+        $("pAvatar").textContent = (p.name || "?").split(" ").map(w => w[0]).join("").slice(0, 2);
+        $("pName").textContent = p.name || p.id;
+        $("pMeta").textContent = [p.id, p.role, p.site, p.service].filter(Boolean).join(" · ");
+        const band = p.risk || bandOf(p.stress);
+        $("pTag").className = `wb-tag wb-tag--${tagCls(band)}`; $("pTag").textContent = band;
+        $("pOpen").href = sheetUrl(cfg.sheets.teamLeader.id, { field: cfg.staffField, value: p.id });
+        $("pkStress").textContent = fmt(p.stress, 1);
+        $("pkFatigue").textContent = fmt(p.fatigue, 1);
+        $("pkHours").textContent = fmt(p.h7, 1);
+        $("pkHours28").textContent = `${fmt(p.h28, 1)} h in 28 days`;
+        $("pkQuick").textContent = fmt(p.quick);
+        const dl = rows => rows.filter(r => r[1] !== "" && r[1] != null && r[1] !== "–").map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+        $("pProfile").innerHTML = dl([["Role", p.role], ["Staff group", p.group], ["Pay band", p.band], ["Contract", p.contract], ["FTE", p.fte],
+          ["Rota line", p.rota], ["Team", p.team], ["Team leader", p.leader], ["Site", p.site], ["Area", p.area], ["Start date", p.start]]);
+        $("pFactors").innerHTML = dl([["Consecutive shifts", fmt(p.consec)], ["Nights (7 days)", fmt(p.nights)],
+          ["Overrun minutes (28d)", fmt(p.overrun)], ["Trauma exposures (28d)", fmt(p.trauma)],
+          ["Shifts worked (28d)", fmt(p.shifts)], ["Late finishes (28d)", fmt(p.overruns)], ["Missed breaks (28d)", fmt(p.breaks)],
+          ["Overtime shifts (28d)", fmt(p.overtime)], ["Jobs / calls (28d)", fmt(p.jobs)],
+          ...(p.difficult ? [["Difficult calls (28d)", fmt(p.difficult)]] : [])]);
+        this._latest = p; this._deltas();
+      },
+      daily(rows) {
+        dailyCache = rows;
+        lineChart($("personChart"), rows.map(r => r.date.slice(0, 5)), [
+          { values: rows.map(r => r.stress), color: "#003087" }, { values: rows.map(r => r.fatigue), color: "#00A499" }],
+          { max: 100, label: "Pressure and fatigue, last 28 days",
+            bands: [{ from: cfg.stressAmber, to: cfg.stressRed, color: "rgba(255,184,28,.12)" }, { from: cfg.stressRed, to: 100, color: "rgba(218,41,28,.08)" }] });
+        $("pShifts").innerHTML = rows.map(d => {
+          const cls = !d.hours ? "rest" : ({ Red: "high", Amber: "watch", Green: "ok" }[d.band] || "ok");
+          const lbl = d.hours ? `${fmt(d.hours)}<small>${(d.type || "")[0] || ""}</small>` : "–";
+          return `<div class="wb-day wb-day--${cls}" title="${esc(d.date)}: ${d.hours ? fmt(d.hours, 1) + " h " + (d.type || "") : "no shift"} · band ${esc(d.band || "–")}">${lbl}</div>`;
+        }).join("");
+        this._deltas();
+      },
+      _deltas() {
+        if (!this._latest || dailyCache.length < 8) return;
+        const wk = dailyCache[dailyCache.length - 8];
+        const set = (id, now, then) => { const d = now - then;
+          $(id).className = `wb-kpi__delta ${d > 0 ? "wb-kpi__delta--up-bad" : "wb-kpi__delta--down-good"}`;
+          $(id).textContent = `${d > 0 ? "▲" : "▼"} ${fmt(Math.abs(d), 1)} vs 7 days ago`; };
+        if (wk.stress != null) set("pkStressD", this._latest.stress, wk.stress);
+        if (wk.fatigue != null) set("pkFatigueD", this._latest.fatigue, wk.fatigue);
+      },
+      welfare(rows) {
+        $("pWelfare").innerHTML = rows.length ? rows.map(w => `<tr><td>${esc(w.id)}</td><td>${esc(w.raised)}</td><td>${esc(w.trigger)}</td>
+          <td><span class="wb-tag wb-tag--${w.status === "Overdue" ? "red" : w.status === "Open" ? "amber" : "green"}">${esc(w.status)}</span></td>
+          <td>${esc(w.outcome)}</td><td>${esc(w.assigned)}</td></tr>`).join("")
+          : `<tr><td colspan="6" class="wb-empty">No welfare checks raised.</td></tr>`;
+      }
+    };
+
+    /* ---- Interaction ---- */
+    const go = id => location.hash = `#/staff/${encodeURIComponent(id)}`;
+    $("watchList").addEventListener("click", e => { const tr = e.target.closest("tr[data-staff]"); if (tr) go(tr.dataset.staff); });
+    $("watchList").addEventListener("keydown", e => { const tr = e.target.closest("tr[data-staff]"); if (tr && e.key === "Enter") go(tr.dataset.staff); });
+    $("staffSearch").addEventListener("submit", async e => {
+      e.preventDefault();
+      const q = $("staffQuery").value.trim(); if (!q) return;
+      const hit = await SRC.findStaff(q);
+      if (hit) go(hit.id); else alertInline(`No staff found for “${q}”`);
+    });
+    const alertInline = msg => { status(msg, true); setTimeout(() => status(""), 4000); };
+    document.querySelector('[data-nav="person"]').addEventListener("click", e => {
+      e.preventDefault(); const first = document.querySelector("#watchList tr[data-staff]"); if (first) go(first.dataset.staff);
+    });
+
+    let currentPerson = null;
+    function route() {
+      const m = location.hash.match(/^#\/staff\/(.+)$/), view = m ? "person" : "overview";
+      document.querySelectorAll("main[data-view]").forEach(v => v.hidden = v.dataset.view !== view);
+      document.querySelectorAll(".wb-nav a").forEach(a => a.toggleAttribute("aria-current", a.dataset.nav === view));
+      if (m) { const id = decodeURIComponent(m[1]);
+        if (id !== currentPerson) { currentPerson = id; dailyCache = []; renderPerson._latest = null; SRC.person(id, renderPerson); } }
+      window.scrollTo(0, 0);
+    }
+    window.addEventListener("hashchange", route);
+
+    /* ---- Start ---- */
+    (async () => {
+      if (LIVE) {
+        status("Connecting to Qlik Cloud…");
+        try { await Q.connect(); status(""); }
+        catch (e) { console.error(e); status("Could not connect to Qlik Cloud – check the OAuth client's allowed origins and redirect URI.", true); return; }
+      } else {
+        document.querySelectorAll(".wb-slot").forEach(s => s.innerHTML =
+          `<div class="wb-placeholder"><span>Qlik object<br><code>${esc(s.dataset.object)}</code></span></div>`);
+        status("Preview mode – demo data. Host the page on a web server to connect to Qlik Cloud.");
+      }
+      SRC.overview(renderOverview);
+      route();
+    })();
+  })();
+  </script>
+</body>
+</html>
