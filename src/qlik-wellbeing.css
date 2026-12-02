@@ -1,0 +1,304 @@
+/* ==========================================================================
+   Workforce Wellbeing – Qlik brand mashup styles
+   Based on Qlik Brand and Logo Guidelines (16 Jan 2024):
+   - Typeface: Inter (Bold headlines, Semibold subheads, Regular body)
+   - Primary: Qlik Green, Qlik Gray, White. Secondary: Deep Blue, Ocean, Sky
+   - Accents (Mint, Dusty Plum, Casper) ≤ 5% of a page, never for text
+   - Brand art: contrails taken from the guide, used unaltered
+   ========================================================================== */
+
+:root {
+  /* Primary */
+  --qlik-green:     #009845;
+  --qlik-gray:      #54565A;
+  --qlik-white:     #FFFFFF;
+  /* Secondary */
+  --qlik-deep-blue: #19426C;
+  --qlik-ocean:     #006580;
+  --qlik-sky:       #10CFC9;
+  /* Accents – sparingly */
+  --qlik-mint:      #4DB494;
+  --qlik-plum:      #94579C;
+  --qlik-casper:    #A9B3B6;
+
+  /* Tints for surfaces and lines */
+  --tint-gray-05:   #F4F5F5;
+  --tint-gray-10:   #EAEBEC;
+  --tint-gray-20:   #DDDDDE;
+  --tint-green-10:  #E6F5EC;
+
+  /* Functional status colours for wellbeing risk bands.
+     Not part of the brand palette – used only for small status marks. */
+  --status-red:     #C8392F;
+  --status-red-bg:  #FBEAE8;
+  --status-amber:   #E59A1C;
+  --status-amber-bg:#FDF2DE;
+  --status-green:   var(--qlik-green);
+  --status-green-bg:var(--tint-green-10);
+
+  --text:     var(--qlik-gray);
+  --heading:  var(--qlik-deep-blue);
+  --bg:       var(--tint-gray-05);
+  --surface:  var(--qlik-white);
+  --border:   var(--tint-gray-20);
+
+  --font: "Inter", Arial, Helvetica, sans-serif;
+  --radius: 8px;
+  --shadow: 0 1px 2px rgba(25, 66, 108, .06), 0 2px 8px rgba(25, 66, 108, .06);
+  --max: 1360px;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh; display: flex; flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font: 400 15px/1.55 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+a { color: var(--qlik-ocean); }
+a:hover { color: var(--qlik-deep-blue); }
+:focus-visible { outline: 3px solid var(--qlik-sky); outline-offset: 2px; border-radius: 4px; }
+h1, h2, h3 { margin: 0; }
+
+/* ---------- Header with brand contrail ------------------------------------ */
+.q-header {
+  position: relative;
+  background: var(--qlik-deep-blue) url("assets/contrail-header.jpg") right center / cover no-repeat;
+  color: var(--qlik-white);
+}
+.q-header::before {           /* keep title area calm and legible */
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, var(--qlik-deep-blue) 0%, rgba(25,66,108,.92) 35%, rgba(25,66,108,.35) 70%, rgba(25,66,108,0) 100%);
+}
+.q-header__inner {
+  position: relative;
+  max-width: var(--max); margin: 0 auto;
+  padding: 22px 28px;
+  display: flex; align-items: center; gap: 24px; flex-wrap: wrap;
+}
+.q-brand { display: flex; align-items: center; gap: 16px; text-decoration: none; color: inherit; }
+.q-brand img { height: 30px; display: block; }
+.q-brand__divider { width: 1px; height: 34px; background: rgba(255,255,255,.35); }
+.q-title strong { display: block; font-size: 22px; font-weight: 700; letter-spacing: -.01em; }
+.q-title > span { display: block; font-size: 13px; opacity: .85; }
+
+.q-header__actions { margin-left: auto; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.q-search { display: flex; }
+.q-search input {
+  font: inherit; font-size: 14px; width: 220px;
+  padding: 8px 12px; border: 0; border-radius: var(--radius) 0 0 var(--radius);
+  color: var(--qlik-gray);
+}
+.q-search button {
+  font: 600 14px var(--font); padding: 8px 14px; cursor: pointer;
+  border: 0; border-radius: 0 var(--radius) var(--radius) 0;
+  background: var(--qlik-ocean); color: var(--qlik-white);
+}
+.q-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  font: 600 14px var(--font); text-decoration: none; cursor: pointer;
+  padding: 8px 16px; border-radius: var(--radius);
+  background: var(--qlik-green); color: var(--qlik-white); border: 1px solid var(--qlik-green);
+}
+.q-btn:hover { color: var(--qlik-white); filter: brightness(1.06); }
+.q-btn--ghost { background: transparent; color: var(--qlik-deep-blue); border-color: var(--border); }
+.q-btn--ghost:hover { color: var(--qlik-deep-blue); border-color: var(--qlik-green); }
+.q-btn--ext::after { content: "↗"; font-weight: 400; }
+
+/* ---------- Tabs ----------------------------------------------------------- */
+.q-tabs { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 5; }
+.q-tabs__list {
+  max-width: var(--max); margin: 0 auto; padding: 0 28px;
+  display: flex; gap: 4px; overflow-x: auto;
+}
+.q-tab {
+  font: 600 15px var(--font); color: var(--qlik-gray);
+  background: none; border: 0; cursor: pointer; white-space: nowrap;
+  padding: 16px 16px 13px; border-bottom: 3px solid transparent;
+}
+.q-tab:hover { color: var(--qlik-deep-blue); }
+.q-tab[aria-selected="true"] { color: var(--qlik-deep-blue); border-bottom-color: var(--qlik-green); }
+.q-tab .q-count {
+  display: inline-block; margin-left: 6px; min-width: 22px; padding: 0 6px;
+  font-size: 12px; line-height: 20px; border-radius: 10px; text-align: center;
+  background: var(--status-red-bg); color: var(--status-red);
+}
+
+/* ---------- Panels --------------------------------------------------------- */
+.q-panel { width: 100%; max-width: var(--max); margin: 0 auto 24px; padding: 28px; }
+.q-panel[hidden] { display: none; }
+.q-panel__head { display: flex; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+.q-panel__head > div:first-child { flex: 1; min-width: 260px; }
+.q-eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--qlik-green); margin: 0 0 4px; }
+.q-h1 { font-size: 30px; font-weight: 700; color: var(--heading); letter-spacing: -.015em; line-height: 1.2; }
+.q-underline {               /* brand contrail used to underline headlines */
+  height: 16px; width: 320px; max-width: 100%; margin: 8px 0 6px -28px;
+  background: url("assets/contrail-underline.png") left center / auto 100% no-repeat;
+}
+.q-lede { margin: 0; max-width: 70ch; }
+.q-status { font-size: 13px; margin: 0 0 16px; color: var(--qlik-gray); }
+.q-status--err { color: var(--status-red); }
+.q-selbar:empty { display: none; }
+.q-selbar { margin-bottom: 16px; }
+
+/* ---------- Grid & cards --------------------------------------------------- */
+.q-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 18px; }
+.span-2 { grid-column: span 2; } .span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; }
+.span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; } .span-7 { grid-column: span 7; }
+.span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+@media (max-width: 1100px) {
+  .span-2 { grid-column: span 4; } .span-3 { grid-column: span 6; }
+  .span-4, .span-5, .span-6, .span-7, .span-8 { grid-column: span 12; }
+}
+@media (max-width: 600px) { .span-2, .span-3 { grid-column: span 12; } .q-search input { width: 150px; } }
+
+.q-card {
+  background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow);
+  display: flex; flex-direction: column; min-width: 0;
+}
+.q-card__head { padding: 18px 20px 0; display: flex; gap: 12px; align-items: flex-start; }
+.q-card__head > div { flex: 1; }
+.q-card__title { font-size: 16px; font-weight: 600; color: var(--heading); }
+.q-card__sub { margin: 2px 0 0; font-size: 13px; }
+.q-card__body { padding: 14px 20px 20px; flex: 1; min-height: 0; }
+
+/* KPI tiles */
+.q-kpi { padding: 18px 20px; position: relative; overflow: hidden; }
+.q-kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--qlik-green); }
+.q-kpi--alert::before { background: var(--status-red); }
+.q-kpi--blue::before  { background: var(--qlik-deep-blue); }
+.q-kpi__label { margin: 0; font-size: 13px; font-weight: 500; }
+.q-kpi__value { margin: 6px 0 4px; font-size: 32px; font-weight: 700; line-height: 1.1; color: var(--heading); font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+.q-kpi__note  { margin: 0; font-size: 12px; }
+.q-up-bad   { color: var(--status-red); font-weight: 600; }
+.q-down-good{ color: var(--qlik-green); font-weight: 600; }
+
+/* ---------- Status tags ---------------------------------------------------- */
+.q-tag {
+  display: inline-block; padding: 2px 10px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; line-height: 18px;
+}
+.q-tag--red   { color: var(--status-red);   background: var(--status-red-bg); }
+.q-tag--amber { color: #8A5A00;             background: var(--status-amber-bg); }
+.q-tag--green { color: #00702F;             background: var(--status-green-bg); }
+
+/* ---------- Tables --------------------------------------------------------- */
+.q-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.q-table th {
+  text-align: left; font-size: 12px; font-weight: 600; color: var(--qlik-gray);
+  text-transform: uppercase; letter-spacing: .04em;
+  border-bottom: 1px solid var(--border); padding: 10px 8px;
+}
+.q-table td { padding: 11px 8px; border-bottom: 1px solid var(--tint-gray-10); }
+.q-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.q-table tbody tr[data-staff] { cursor: pointer; }
+.q-table tbody tr[data-staff]:hover td { background: var(--tint-green-10); }
+.q-table tbody tr[data-staff] td:first-child { color: var(--qlik-ocean); font-weight: 600; }
+.q-empty { color: var(--qlik-casper); padding: 14px 0; }
+
+/* ---------- Charts --------------------------------------------------------- */
+.q-chart { width: 100%; height: 260px; display: block; overflow: visible; }
+.q-chart text { font-family: var(--font); }
+.q-legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; margin-bottom: 8px; }
+.q-legend i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.q-legend i.sq { width: 12px; height: 12px; vertical-align: -2px; }
+
+/* Service line comparison */
+.q-bars { display: grid; grid-template-columns: minmax(170px, 1.2fr) repeat(2, minmax(140px, 1.6fr)) repeat(3, 84px); gap: 14px 16px; align-items: center; font-size: 14px; }
+.q-bars__h { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+.q-bars .num, .q-bars__h.num { text-align: right; font-variant-numeric: tabular-nums; }
+.q-bar { position: relative; height: 12px; border-radius: 6px; background: var(--tint-gray-10); }
+.q-bar span { position: absolute; inset: 0 auto 0 0; border-radius: 6px; }
+.q-bar b { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--qlik-gray); opacity: .55; }
+.q-bar em { position: absolute; right: -2px; top: -20px; font-style: normal; font-size: 12px; font-weight: 600; color: var(--heading); transform: translateX(100%); }
+.q-bars__name { font-weight: 600; color: var(--heading); }
+@media (max-width: 900px) { .q-bars { grid-template-columns: 1fr 1fr; } .q-bars .num, .q-bars__h.num { display: none; } }
+
+/* ---------- Person drill-down --------------------------------------------- */
+.q-person {
+  position: relative; overflow: hidden;
+  background: var(--surface) url("assets/contrail-white.png") right center / auto 100% no-repeat;
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  padding: 22px 24px; margin-bottom: 18px;
+  display: flex; align-items: center; gap: 18px; flex-wrap: wrap;
+}
+.q-avatar {
+  width: 64px; height: 64px; border-radius: 50%;
+  display: grid; place-items: center; flex: none;
+  background: var(--qlik-deep-blue); color: var(--qlik-white);
+  font-size: 22px; font-weight: 700;
+}
+.q-person__name { font-size: 28px; font-weight: 700; color: var(--heading); letter-spacing: -.01em; }
+.q-person__meta { margin: 2px 0 0; }
+.q-person__side { margin-left: auto; display: flex; align-items: center; gap: 12px; background: rgba(255,255,255,.85); padding: 6px; border-radius: var(--radius); }
+.q-person__side .q-tag { font-size: 14px; padding: 4px 14px; }
+
+.q-dl { display: grid; grid-template-columns: auto 1fr; gap: 8px 18px; margin: 0; font-size: 14px; }
+.q-dl dt { color: var(--qlik-gray); }
+.q-dl dd { margin: 0; font-weight: 600; color: var(--heading); }
+
+.q-shifts { display: grid; grid-template-columns: repeat(14, 1fr); gap: 5px; }
+.q-day {
+  aspect-ratio: 1 / 1; border-radius: 6px;
+  display: flex; flex-direction: column; justify-content: center; align-items: center; line-height: 1.1;
+  font-size: 12px; font-weight: 600; color: var(--qlik-deep-blue);
+  background: var(--tint-gray-10);
+}
+.q-day small { font-size: 9px; font-weight: 500; opacity: .8; }
+.q-day--rest  { color: var(--qlik-casper); font-weight: 400; }
+.q-day--green { background: #CDEBD8; }
+.q-day--amber { background: #F9DDA6; }
+.q-day--red   { background: #F2B8B2; }
+.q-daylegend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; margin-top: 12px; }
+.q-daylegend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+
+.q-pick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+
+/* ---------- Qlik embed slots ----------------------------------------------- */
+.q-embed { display: block; width: 100%; height: 100%; min-height: 300px; }
+.q-placeholder {
+  height: 100%; min-height: 300px; display: grid; place-items: center; text-align: center;
+  border: 1px dashed var(--border); border-radius: var(--radius);
+  color: var(--qlik-casper); font-size: 13px; padding: 12px;
+}
+.q-placeholder code { color: var(--qlik-gray); background: var(--tint-gray-05); padding: 1px 6px; border-radius: 4px; }
+
+/* ---------- Footer --------------------------------------------------------- */
+.q-footer { margin-top: auto; background: var(--surface); border-top: 1px solid var(--border); font-size: 13px; }
+.q-footer__inner { max-width: var(--max); margin: 0 auto; padding: 16px 28px; display: flex; gap: 16px; flex-wrap: wrap; justify-content: space-between; }
+
+/* ---------- Powered by Qlik --------------------------------------------- */
+.q-powered {
+  max-width: var(--max); margin: 0 auto; padding: 28px;
+  display: grid; grid-template-columns: auto 1fr auto; gap: 32px; align-items: center;
+  border-bottom: 1px solid var(--tint-gray-10);
+}
+.q-powered__brand { display: flex; flex-direction: column; gap: 6px; padding-right: 32px; border-right: 1px solid var(--border); }
+.q-powered__label { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--qlik-gray); }
+.q-powered__brand img { height: 44px; width: auto; display: block; }   /* clear space provided by padding */
+.q-powered__text h2 { font-size: 18px; font-weight: 600; color: var(--qlik-deep-blue); margin: 0 0 4px; }
+.q-powered__text p { margin: 0; max-width: 70ch; font-size: 14px; }
+@media (max-width: 800px) {
+  .q-powered { grid-template-columns: 1fr; gap: 16px; }
+  .q-powered__brand { border-right: 0; padding-right: 0; }
+}
+
+/* ---------- Staff dropdown (header) --------------------------------------- */
+.q-picker { display: flex; align-items: center; gap: 8px; position: relative; }
+.q-picker label { font-size: 13px; font-weight: 600; color: rgba(255,255,255,.85); }
+.q-picker select {
+  font: 500 14px var(--font); color: var(--qlik-deep-blue);
+  width: 300px; max-width: 46vw; padding: 8px 36px 8px 12px;
+  border: 0; border-radius: var(--radius); background: var(--qlik-white);
+  appearance: none; -webkit-appearance: none; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2354565A' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center;
+}
+.q-picker__clear {
+  font: 600 18px/1 var(--font); width: 34px; height: 34px; border-radius: var(--radius);
+  border: 1px solid rgba(255,255,255,.4); background: transparent; color: var(--qlik-white); cursor: pointer;
+}
+.q-picker__clear:hover { background: rgba(255,255,255,.12); }
+@media (max-width: 700px) { .q-picker label { display: none; } }
