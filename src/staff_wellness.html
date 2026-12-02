@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="qlik-wellbeing.css">
+  <link rel="stylesheet" href="qlik-wellbeing.css?v=4">
 
   <script>
     /* ------------------------------------------------------------------
@@ -117,8 +117,8 @@
             <div class="q-legend"><span><i style="background:var(--status-amber)"></i>Amber</span><span><i style="background:var(--status-red)"></i>Red</span></div>
             <div id="trendChart"></div>
           </div>
-          <div class="q-swap__overlay" id="filterOverlay" aria-hidden="true">
-            <div class="q-slot q-embed" data-object="filters"></div>
+          <div class="q-swap__filters" id="filterOverlay" hidden>
+            <div class="q-slot q-embed" data-object="filters" data-lazy="true"></div>
           </div>
         </div>
       </div>
@@ -303,7 +303,13 @@
         sel.setAttribute("context___json", JSON.stringify({ theme: cfg.theme }));
         $("selbar").appendChild(sel);
 
-        document.querySelectorAll(".q-slot").forEach(s => {
+        document.querySelectorAll(".q-slot:not([data-lazy])").forEach(s => this.embedSlot(s));
+
+        await customElements.whenDefined("qlik-embed");
+        const api = await sel.getRefApi();
+        this.doc = await api.getDoc();
+      },
+      embedSlot(s) {
           const el = document.createElement("qlik-embed");
           el.setAttribute("ui", "analytics/chart");
           el.setAttribute("app-id", cfg.appId);
@@ -311,11 +317,7 @@
           el.setAttribute("context___json", JSON.stringify({ theme: cfg.theme }));
           el.className = s.className.replace("q-slot", "").trim();
           s.replaceWith(el);
-        });
-
-        await customElements.whenDefined("qlik-embed");
-        const api = await sel.getRefApi();
-        this.doc = await api.getDoc();
+          return el;
       },
       dim: f => ({ qDef: { qFieldDefs: [f] }, qNullSuppression: true }),
       lib: id => ({ qLibraryId: id, qDef: {} }),
@@ -603,14 +605,21 @@
     $("watchList").addEventListener("keydown", e => { const tr = e.target.closest("tr[data-staff]"); if (tr && e.key === "Enter") go(`#/staff/${encodeURIComponent(tr.dataset.staff)}`); });
     /* ---- Filter toggle: the filter pane takes the chart's place ---- */
     $("filterToggle").addEventListener("click", () => {
-      const open = $("filterToggle").getAttribute("aria-expanded") !== "true";
+      const open = $("filterOverlay").hidden;               // currently closed -> open it
+      $("filterOverlay").hidden = !open;
+      $("trendPane").hidden = open;
       $("filterToggle").setAttribute("aria-expanded", open);
       $("filterToggle").querySelector("span").textContent = open ? "Show chart" : "Filters";
-      $("filterOverlay").setAttribute("aria-hidden", !open);
-      $("trendPane").setAttribute("aria-hidden", open);
       $("trendTitle").textContent = open ? "Filters" : "Share of staff days in amber and red";
       $("trendSub").textContent = open ? "Selections apply to every tab" : "By month";
-      if (open) window.dispatchEvent(new Event("resize"));   // let the embedded pane size itself
+      if (open) {
+        // Create the Qlik filter pane the first time it is visible, so it can measure its space
+        const lazy = $("filterOverlay").querySelector(".q-slot[data-lazy]");
+        if (lazy && LIVE && Q.doc) Q.embedSlot(lazy);
+        requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+      } else {
+        redrawCharts();
+      }
     });
 
     /* ---- Staff dropdown ---- */

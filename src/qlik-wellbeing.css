@@ -302,3 +302,12 @@ h1, h2, h3 { margin: 0; }
 }
 .q-picker__clear:hover { background: rgba(255,255,255,.12); }
 @media (max-width: 700px) { .q-picker label { display: none; } }
+
+/* ---------- Chart / filter swap (overview) -------------------------------- */
+.q-card__head .q-filter-toggle { align-self: center; padding: 6px 14px; }
+.q-filter-toggle[aria-expanded="true"] { background: var(--tint-green-10); border-color: var(--qlik-green); }
+.q-swap { min-height: 320px; }
+.q-swap > [hidden] { display: none !important; }
+.q-swap__filters { height: 340px; }
+.q-swap__filters .q-embed, .q-swap__filters .q-placeholder { display: block; width: 100%; height: 100%; min-height: 0; }
+.q-swap__filters .q-placeholder { display: grid; }
