@@ -311,3 +311,5 @@ h1, h2, h3 { margin: 0; }
 .q-swap__filters { height: 340px; }
 .q-swap__filters .q-embed, .q-swap__filters .q-placeholder { display: block; width: 100%; height: 100%; min-height: 0; }
 .q-swap__filters .q-placeholder { display: grid; }
+.q-placeholder--bar { min-height: 0; height: 40px; place-items: center start; padding: 0 14px; }
+.q-selbar qlik-embed { display: block; min-height: 40px; }

@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="qlik-wellbeing.css?v=4">
+  <link rel="stylesheet" href="qlik-wellbeing.css?v=5">
 
   <script>
     /* ------------------------------------------------------------------
@@ -94,7 +94,7 @@
       <a class="q-btn q-btn--ghost q-btn--ext" data-sheet="overview" target="_blank" rel="noopener">Overview sheet</a>
     </div>
     <p class="q-status" id="status"></p>
-    <div class="q-selbar" id="selbar"></div>
+    <div class="q-selbar" data-selbar></div>
 
     <div class="q-grid">
       <div class="q-card q-kpi q-kpi--blue span-2"><p class="q-kpi__label">Average headcount</p><p class="q-kpi__value" id="kHead">–</p><p class="q-kpi__note" id="kAsOf">–</p></div>
@@ -107,7 +107,8 @@
       <div class="q-card span-12">
         <div class="q-card__head">
           <div><h2 class="q-card__title" id="trendTitle">Share of staff days in amber and red</h2><p class="q-card__sub" id="trendSub">By month</p></div>
-          <button type="button" class="q-btn q-btn--ghost q-filter-toggle" id="filterToggle" aria-expanded="false" aria-controls="filterOverlay">
+          <button type="button" class="q-btn q-btn--ghost q-filter-toggle" aria-expanded="false" aria-controls="filterOverlay"
+                  data-chart="trendPane" data-filters="filterOverlay" data-title-el="trendTitle" data-sub-el="trendSub">
             <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
             <span>Filters</span>
           </button>
@@ -136,11 +137,24 @@
       </div>
       <a class="q-btn q-btn--ghost q-btn--ext" data-sheet="pressure" target="_blank" rel="noopener">Operational Pressure sheet</a>
     </div>
+    <div class="q-selbar" data-selbar></div>
 
     <div class="q-grid">
       <div class="q-card span-12">
-        <div class="q-card__head"><div><h2 class="q-card__title">Pressure and fatigue by service line</h2><p class="q-card__sub">Averages for the current selection. The marker on the pressure bar is the amber threshold (38).</p></div></div>
-        <div class="q-card__body"><div class="q-bars" id="serviceBars"></div></div>
+        <div class="q-card__head">
+          <div><h2 class="q-card__title" id="svcTitle">Pressure and fatigue by service line</h2><p class="q-card__sub" id="svcSub">Averages for the current selection. The marker on the pressure bar is the amber threshold (38).</p></div>
+          <button type="button" class="q-btn q-btn--ghost q-filter-toggle" aria-expanded="false" aria-controls="svcFilters"
+                  data-chart="svcPane" data-filters="svcFilters" data-title-el="svcTitle" data-sub-el="svcSub">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span>Filters</span>
+          </button>
+        </div>
+        <div class="q-card__body q-swap">
+          <div class="q-swap__chart" id="svcPane"><div class="q-bars" id="serviceBars"></div></div>
+          <div class="q-swap__filters" id="svcFilters" hidden>
+            <div class="q-slot q-embed" data-object="filters" data-lazy="true"></div>
+          </div>
+        </div>
       </div>
       <div class="q-card span-12">
         <div class="q-card__head"><div><h2 class="q-card__title">Average pressure score by month</h2><p class="q-card__sub">One line per service line</p></div></div>
@@ -297,11 +311,16 @@
         Object.assign(tag.dataset, { host: cfg.host, clientId: cfg.clientId, redirectUri: cfg.redirectUri, accessTokenStorage: "session" });
         document.head.appendChild(tag);
 
-        const sel = document.createElement("qlik-embed");
-        sel.setAttribute("ui", "analytics/selections");
-        sel.setAttribute("app-id", cfg.appId);
-        sel.setAttribute("context___json", JSON.stringify({ theme: cfg.theme }));
-        $("selbar").appendChild(sel);
+        // Qlik selections bar on each tab that has a [data-selbar] slot (they share one session)
+        const bars = [...document.querySelectorAll("[data-selbar]")].map(slot => {
+          const el = document.createElement("qlik-embed");
+          el.setAttribute("ui", "analytics/selections");
+          el.setAttribute("app-id", cfg.appId);
+          el.setAttribute("context___json", JSON.stringify({ theme: cfg.theme }));
+          slot.appendChild(el);
+          return el;
+        });
+        const sel = bars[0];
 
         document.querySelectorAll(".q-slot:not([data-lazy])").forEach(s => this.embedSlot(s));
 
@@ -607,23 +626,28 @@
     });
     $("watchList").addEventListener("click", e => { const tr = e.target.closest("tr[data-staff]"); if (tr) go(`#/staff/${encodeURIComponent(tr.dataset.staff)}`); });
     $("watchList").addEventListener("keydown", e => { const tr = e.target.closest("tr[data-staff]"); if (tr && e.key === "Enter") go(`#/staff/${encodeURIComponent(tr.dataset.staff)}`); });
-    /* ---- Filter toggle: the filter pane takes the chart's place ---- */
-    $("filterToggle").addEventListener("click", () => {
-      const open = $("filterOverlay").hidden;               // currently closed -> open it
-      $("filterOverlay").hidden = !open;
-      $("trendPane").hidden = open;
-      $("filterToggle").setAttribute("aria-expanded", open);
-      $("filterToggle").querySelector("span").textContent = open ? "Show chart" : "Filters";
-      $("trendTitle").textContent = open ? "Filters" : "Share of staff days in amber and red";
-      $("trendSub").textContent = open ? "Selections apply to every tab" : "By month";
-      if (open) {
-        // Create the Qlik filter pane the first time it is visible, so it can measure its space
-        const lazy = $("filterOverlay").querySelector(".q-slot[data-lazy]");
-        if (lazy && LIVE && Q.doc) Q.embedSlot(lazy);
-        requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
-      } else {
-        redrawCharts();
-      }
+    /* ---- Filter toggles: the filter pane takes the chart's place ---- */
+    document.querySelectorAll(".q-filter-toggle").forEach(btn => {
+      const title = $(btn.dataset.titleEl), sub = $(btn.dataset.subEl);
+      const chartTitle = title.textContent, chartSub = sub.textContent;
+      btn.addEventListener("click", () => {
+        const filters = $(btn.dataset.filters), chart = $(btn.dataset.chart);
+        const open = filters.hidden;                       // currently closed -> open it
+        filters.hidden = !open;
+        chart.hidden = open;
+        btn.setAttribute("aria-expanded", open);
+        btn.querySelector("span").textContent = open ? "Show chart" : "Filters";
+        title.textContent = open ? "Filters" : chartTitle;
+        sub.textContent = open ? "Selections apply to every tab" : chartSub;
+        if (open) {
+          // Create the Qlik filter pane the first time it is visible, so it can measure its space
+          const lazy = filters.querySelector(".q-slot[data-lazy]");
+          if (lazy && LIVE && Q.doc) Q.embedSlot(lazy);
+          requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+        } else {
+          redrawCharts();
+        }
+      });
     });
 
     /* ---- Staff dropdown ---- */
@@ -684,6 +708,8 @@
         document.querySelectorAll(".q-slot").forEach(s => s.innerHTML =
           `<div class="q-placeholder"><span>Qlik filter pane<br><code>${esc(s.dataset.object)}</code></span></div>`);
         status("Preview mode with demo data. Host the page on a web server to connect to Qlik Cloud.");
+        document.querySelectorAll("[data-selbar]").forEach(s => s.innerHTML =
+          `<div class="q-placeholder q-placeholder--bar">Qlik selections bar – shows current selections when connected</div>`);
       }
       ready = true;
       SRC.overview(renderOverview);
