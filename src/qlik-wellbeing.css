@@ -313,3 +313,15 @@ h1, h2, h3 { margin: 0; }
 .q-swap__filters .q-placeholder { display: grid; }
 .q-placeholder--bar { min-height: 0; height: 40px; place-items: center start; padding: 0 14px; }
 .q-selbar qlik-embed { display: block; min-height: 40px; }
+
+/* ---------- Closable staff tab ------------------------------------------- */
+.q-tab-wrap { display: inline-flex; align-items: center; }
+.q-tab-wrap[hidden] { display: none; }
+.q-tab-wrap .q-tab { padding-right: 6px; }
+.q-tab-close {
+  width: 24px; height: 24px; margin: 0 8px 0 0; border-radius: 50%;
+  border: 0; background: transparent; cursor: pointer;
+  font: 600 16px/1 var(--font); color: var(--qlik-gray);
+}
+.q-tab-close:hover { background: var(--tint-gray-10); color: var(--qlik-deep-blue); }
+.q-person__side .q-btn svg { flex: none; }

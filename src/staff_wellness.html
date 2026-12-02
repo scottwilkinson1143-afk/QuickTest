@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="qlik-wellbeing.css?v=5">
+  <link rel="stylesheet" href="qlik-wellbeing.css?v=6">
 
   <script>
     /* ------------------------------------------------------------------
@@ -66,7 +66,7 @@
         <div class="q-picker">
           <label for="staffSelect">Staff member</label>
           <select id="staffSelect"><option value="">Loading staff…</option></select>
-          <button type="button" id="staffClear" class="q-picker__clear" aria-label="Clear staff member" hidden>×</button>
+          <button type="button" id="staffClear" class="q-picker__clear" data-clear-person aria-label="Clear staff member" hidden>×</button>
         </div>
         <a class="q-btn q-btn--ext" id="openApp" target="_blank" rel="noopener">Open in Qlik</a>
       </div>
@@ -78,7 +78,10 @@
       <button class="q-tab" role="tab" data-tab="overview" aria-controls="tab-overview">Overview</button>
       <button class="q-tab" role="tab" data-tab="services" aria-controls="tab-services">Service lines</button>
       <button class="q-tab" role="tab" data-tab="watch" aria-controls="tab-watch">Watch list <span class="q-count" id="redCount" hidden></span></button>
-      <button class="q-tab" role="tab" data-tab="staff" aria-controls="tab-staff" id="staffTab" hidden>Staff: <span id="staffTabName"></span></button>
+      <span class="q-tab-wrap" id="staffTabWrap" role="presentation" hidden>
+        <button class="q-tab" role="tab" data-tab="staff" aria-controls="tab-staff" id="staffTab">Staff: <span id="staffTabName"></span></button>
+        <button type="button" class="q-tab-close" data-clear-person aria-label="Close staff drill-down" title="Close staff drill-down">×</button>
+      </span>
     </div>
   </nav>
 
@@ -200,6 +203,10 @@
         <div class="q-person__side">
           <span class="q-tag" id="pTag">–</span>
           <a class="q-btn q-btn--ghost q-btn--ext" id="pOpen" target="_blank" rel="noopener">Open in Team Leader View</a>
+          <button type="button" class="q-btn q-btn--ghost" data-clear-person>
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            Clear staff member
+          </button>
         </div>
       </div>
 
@@ -383,6 +390,11 @@
         watch.qMeasures[4].qSortBy = { qSortByNumeric: -1 };
         this.cube("watch", watch, rows => cb.watch(rows.map(r => ({ id: r[0].t, name: r[1].t, role: r[2].t, site: r[3].t,
           service: r[4].t, stress: r[5].n, fatigue: r[6].n, band: r[7].t }))));
+      },
+      async clearStaffSelections() {
+        for (const f of [cfg.staffField, "Staff Name", "Staff Member"]) {
+          try { const fld = await this.doc.getField(f); await fld.clear(); } catch (e) { console.warn("Could not clear", f, e); }
+        }
       },
       staffList(cb) {
         // Everyone with wellbeing records in the current selection (follows filters and date range)
@@ -621,7 +633,7 @@
       go(t.dataset.tab === "staff" ? `#/staff/${encodeURIComponent(currentPerson)}` : `#/${t.dataset.tab}`)));
     document.querySelector('[role="tablist"]').addEventListener("keydown", e => {
       if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
-      const tabs = [...document.querySelectorAll(".q-tab:not([hidden])")], i = tabs.indexOf(document.activeElement);
+      const tabs = [...document.querySelectorAll(".q-tab")].filter(t => t.offsetParent !== null), i = tabs.indexOf(document.activeElement);
       const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]; next.focus(); next.click();
     });
     $("watchList").addEventListener("click", e => { const tr = e.target.closest("tr[data-staff]"); if (tr) go(`#/staff/${encodeURIComponent(tr.dataset.staff)}`); });
@@ -664,10 +676,15 @@
       sel.value = keep || "";
     }
     $("staffSelect").addEventListener("change", e => e.target.value ? openPerson(e.target.value) : clearPerson());
-    $("staffClear").addEventListener("click", clearPerson);
-    function openPerson(id) { go(`#/staff/${encodeURIComponent(id)}`); }
+    document.querySelectorAll("[data-clear-person]").forEach(b => b.addEventListener("click", clearPerson));
+    let personFromQlik = false;     // true when the drill-down was opened by a one-person selection in Qlik
+    function openPerson(id, fromQlik = false) { personFromQlik = fromQlik; go(`#/staff/${encodeURIComponent(id)}`); }
     function clearPerson() {
-      currentPerson = null; $("staffSelect").value = ""; $("staffClear").hidden = true; $("staffTab").hidden = true;
+      // If a Qlik selection opened this person, clear that selection too, or the page would look "stuck" on them
+      if (personFromQlik && LIVE && Q.doc) Q.clearStaffSelections();
+      personFromQlik = false;
+      currentPerson = null; $("staffSelect").value = "";
+      $("staffClear").hidden = true; $("staffTabWrap").hidden = true;
       go("#/overview"); route();
     }
 
@@ -688,7 +705,7 @@
         $("staffSelect").value = staffIndex.has(id) ? id : "";
         SRC.person(id, renderPerson);
       }
-      $("staffTab").hidden = !currentPerson;
+      $("staffTabWrap").hidden = !currentPerson;
       $("staffClear").hidden = !currentPerson;
       document.querySelectorAll(".q-tab").forEach(t => {
         const on = t.dataset.tab === tab; t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; });
@@ -714,7 +731,7 @@
       ready = true;
       SRC.overview(renderOverview);
       SRC.staffList(renderStaffList);
-      SRC.watchSingle(id => { if (id && id !== currentPerson) openPerson(id); });
+      SRC.watchSingle(id => { if (id && id !== currentPerson) openPerson(id, true); });
       route();
     })();
   })();
