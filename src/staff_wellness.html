@@ -159,7 +159,7 @@
         <p class="q-eyebrow">Watch list</p>
         <h1 class="q-h1">Who needs a conversation today?</h1>
         <div class="q-underline" aria-hidden="true"></div>
-        <p class="q-lede">The highest pressure scores on the latest day. Select a person, or pick them from the staff list, to see what's behind their score.</p>
+        <p class="q-lede">The highest pressure scores on the latest day in your selection. Select a person, or pick them from the staff list, to see what's behind their score.</p>
       </div>
       <a class="q-btn q-btn--ghost q-btn--ext" data-sheet="teamLeader" target="_blank" rel="noopener">Team Leader View</a>
     </div>
@@ -319,6 +319,8 @@
           s.replaceWith(el);
           return el;
       },
+      // Latest day within the current selection (same logic as the app's "Staff in Red Band (Latest Day)" measure)
+      LATEST: `{<[Fact Type]={'Wellbeing'},%DateKey={"$(=Max({<[Fact Type]={'Wellbeing'}>} %DateKey))"}>}`,
       dim: f => ({ qDef: { qFieldDefs: [f] }, qNullSuppression: true }),
       lib: id => ({ qLibraryId: id, qDef: {} }),
       exp: e => ({ qDef: { qDef: e } }),
@@ -353,7 +355,7 @@
             .sort((a, b) => (b.stress ?? 0) - (a.stress ?? 0))));
         this.cube("serviceTrend", { qDimensions: [this.dim("Month Year"), this.dim("Service Line")], qMeasures: [this.lib(L.avgStress)],
           qInterColumnSortOrder: [0, 1], qMode: "S" }, rows => cb.serviceTrend(rows.map(r => ({ label: r[0].t, key: r[0].n, series: r[1].t, v: r[2].n }))));
-        const W = "{<[Fact Type]={'Wellbeing'},[Latest Day Flag]={1}>}";
+        const W = this.LATEST;
         const watch = { qDimensions: [this.dim(cfg.staffField)], qMeasures: [
             this.exp(`MaxString(${W} [Staff Name])`), this.exp(`MaxString(${W} [Role])`), this.exp(`MaxString(${W} [Site])`),
             this.exp(`MaxString(${W} [Service Line])`), this.exp(`Avg(${W} [Stress Score])`), this.exp(`Avg(${W} [Fatigue Index])`),
@@ -364,7 +366,8 @@
           service: r[4].t, stress: r[5].n, fatigue: r[6].n, band: r[7].t }))));
       },
       staffList(cb) {
-        const S = "{<[Fact Type]={'Wellbeing'},[Latest Day Flag]={1}>}";
+        // Everyone with wellbeing records in the current selection (follows filters and date range)
+        const S = "{<[Fact Type]={'Wellbeing'}>}";
         this.cube("staffList", { qDimensions: [this.dim(cfg.staffField)],
           qMeasures: [this.exp(`MaxString(${S} [Staff Name])`), this.exp(`MaxString(${S} [Service Line])`)], qHeight: 3000 },
           rows => cb(rows.map(r => ({ id: r[0].t, name: r[1].t, service: r[2].t }))));
@@ -378,7 +381,8 @@
       },
       person(id, cb) {
         const sid = id.replace(/'/g, "''");
-        const P = (ft, extra = "") => `{<[${cfg.staffField}]={'${sid}'},[Fact Type]={'${ft}'}${extra}>}`;
+        // {1<...>}: the drill-down always shows the person's latest 28 days, whatever is selected
+        const P = (ft, extra = "") => `{1<[${cfg.staffField}]={'${sid}'},[Fact Type]={'${ft}'}${extra}>}`;
         const WL = P("Wellbeing", ",[Latest Day Flag]={1}"), W28 = P("Wellbeing", ",[Last 28 Days Flag]={1}"), S28 = P("Shift", ",[Last 28 Days Flag]={1}");
         const f = ["Staff Name","Role","Staff Group","Pay Band","Contract Type","FTE","Rota Line","Start Date","Team","Team Leader","Site","Service Line","Operating Area"];
         this.cube("pProfile", { qDimensions: [], qMeasures: [
@@ -630,7 +634,7 @@
       rows.slice().sort((a, b) => (a.name || "").localeCompare(b.name || ""))
         .forEach(r => (groups[r.service || "Other"] ||= []).push(r));
       const sel = $("staffSelect"), keep = currentPerson;
-      sel.innerHTML = `<option value="">Select a staff member…</option>` + Object.keys(groups).sort().map(g =>
+      sel.innerHTML = `<option value="">${rows.length ? `Select a staff member (${rows.length.toLocaleString("en-GB")} in selection)…` : "No staff in current selection"}</option>` + Object.keys(groups).sort().map(g =>
         `<optgroup label="${esc(g)}">${groups[g].map(r => `<option value="${esc(r.id)}">${esc(r.name || r.id)} (${esc(r.id)})</option>`).join("")}</optgroup>`).join("");
       if (keep && !staffIndex.has(keep)) sel.insertAdjacentHTML("beforeend", `<option value="${esc(keep)}">${esc($("staffTabName").textContent || keep)}</option>`);
       sel.value = keep || "";
