@@ -166,6 +166,22 @@ h1 .g{color:var(--green)}
 .blk.outcome p{font-size:18px;font-weight:500;position:relative;z-index:2;max-width:85%}
 .blk.outcome .contrail{bottom:-6px}
 .note{font-size:14px;color:var(--gray-lt);display:flex;align-items:center;gap:8px}
+/* chapter header actions: open link / Claude session note + watch video */
+.pactions{margin-left:auto;display:flex;flex-direction:column;gap:10px;align-items:stretch;flex:none;padding-top:6px}
+.pactions .pill{justify-content:center}
+.pactions svg{flex:none}
+.sessnote{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:999px;padding:10px 20px;font-size:15px;font-weight:600;background:#FBF1EC;color:#8A4128;border:2px solid #F1D6CA;white-space:nowrap}
+.pill.video{background:var(--deep);border-color:var(--deep);color:#fff}
+.pill.video:hover{background:var(--ocean);border-color:var(--ocean)}
+/* video overlay */
+.vov{position:fixed;inset:0;background:rgba(10,25,45,.82);display:none;align-items:center;justify-content:center;z-index:60;padding:24px}
+.vov.open{display:flex}
+.vplayer{width:min(1100px,100%);background:#000;border-radius:16px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.vhead{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--deep);color:#fff;padding:10px 16px;font-size:14px;font-weight:600}
+.vhead a{color:var(--sky);font-size:12px;font-weight:600;margin-right:12px}
+.vhead button{font:inherit;background:transparent;border:1.5px solid rgba(255,255,255,.6);color:#fff;border-radius:999px;padding:3px 12px;cursor:pointer}
+.vplayer video{display:block;width:100%;max-height:calc(100dvh - 120px);background:#000}
+.vmissing{display:none;color:#fff;padding:40px 24px;text-align:center;font-size:14px}
 
 /* Prompts */
 .prompts{display:flex;flex-direction:column;gap:14px;margin-top:6px}
@@ -229,7 +245,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
       <!-- Logo: place the file at assets/qlik-logo.png next to this HTML file -->
       <img src="assets/qlik-logo.png" alt="Qlik" onerror="this.outerHTML='<span class=&quot;ph&quot;>LOGO</span>'">
       <div class="sep"></div>
-      <div class="sub">Demo Day<br><span style="font-weight:400;color:var(--gray-lt)">Presenter guide</span></div>
+      <div class="sub">Data Journey<br><span style="font-weight:400;color:var(--gray-lt)">Presenter guide</span></div>
     </a>
     <div class="navlinks">
       <button data-go="overview">Overview</button>
@@ -248,7 +264,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
     <div class="wrap">
       <div class="hero">
         <div>
-          <div class="eyebrow">Demo Day · Data to agentic insight</div>
+          <div class="eyebrow">Data Journey · Data to agentic insight</div>
           <h1>From Pipeline <span class="g">to Prompt</span></h1>
           <p class="lede">See how <b>trust</b>, <b>freedom</b> and <b>context</b> take AI from raw trading data to analytics insight, while keeping the people who use those insights engaged.</p>
           <div class="ctas">
@@ -335,7 +351,16 @@ footer .wrap{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
   </section>
 </main>
 
-<footer><div class="wrap"><span>Qlik internal · Demo Day presenter guide</span><span>Use <kbd>←</kbd> <kbd>→</kbd> to move through slides and chapters</span></div></footer>
+<div class="vov" id="vov">
+  <div class="vplayer">
+    <div class="vhead"><span id="vTitle">Video</span>
+      <span><a id="vOpen" href="#" target="_blank" rel="noopener">Open in new tab</a><button id="vClose">Close ✕</button></span></div>
+    <video id="vid" controls preload="metadata"></video>
+    <div class="vmissing" id="vMissing"></div>
+  </div>
+</div>
+
+<footer><div class="wrap"><span>Qlik internal · Data Journey presenter guide</span><span>Use <kbd>←</kbd> <kbd>→</kbd> to move through slides and chapters · <kbd>V</kbd> plays the chapter video</span></div></footer>
 
 <script>
 /* =====================================================================
@@ -367,14 +392,14 @@ const CHAPTERS = [
     interaction:"In the Qlik Talend Cloud UI, show the pipeline in Qlik Talend Cloud.",
     prompts:[],
     outcome:"Understanding that Qlik Talend Cloud is extracting data and delivering it to Databricks.",
-    links:[{label:"Qlik Talend Cloud pipeline", url:"https://ukdemosaas.eu.qlikcloud.com/data-integration/data-projects/project/6acde490fe38dc65085c39ca/design?nodeId=6acde490fe38dc65085c39ca.pull_data_from_mysql_platform_storage-aeav"}] },
+    links:[{label:"Open the pipeline", url:"https://ukdemosaas.eu.qlikcloud.com/data-integration/data-projects/project/6acde490fe38dc65085c39ca/design?nodeId=6acde490fe38dc65085c39ca.pull_data_from_mysql_platform_storage-aeav"}] },
   { id:2, short:"Create datasets", title:"Create Datasets", icon:"datasets",
     tags:["Trust","Context","Qlik Cloud Analytics"],
     purpose:"Show the ease of being able to leverage the output of the pipeline in Qlik and build four datasets ready for use.",
     interaction:"In Qlik Cloud Analytics, create the datasets needed for the demo in the Qlik UI.",
     prompts:[],
     outcome:"Four registered datasets are created and made available in Qlik Cloud.",
-    links:[{label:"Qlik Space", url:"https://ukdemosaas.eu.qlikcloud.com/data-integration/catalog/all?space_filter=6ac64c080630039919a2a00f"}] },
+    links:[{label:"Open the catalog", url:"https://ukdemosaas.eu.qlikcloud.com/data-integration/catalog/all?space_filter=6ac64c080630039919a2a00f"}] },
   { id:3, short:"Data product", title:"Build a Qlik Data Product", icon:"product",
     tags:["Context","Claude + Qlik MCP"],
     purpose:"Create a data product using an agentic workflow and the Qlik MCP capabilities from Claude Desktop.",
@@ -384,14 +409,14 @@ const CHAPTERS = [
       {text:"can you refresh the data quality, documentation and generate descriptions for all of the fields?"}
     ],
     outcome:"The Qlik Data Product is created, and the data quality scores and field descriptions in the Qlik datasets are updated.",
-    links:[{label:"Claude", url:"https://claude.ai/project/01a12147-3dc6-70e0-9444-d1116bb27380"}] },
+    links:[{label:"Open the Claude project", url:"https://claude.ai/project/01a12147-3dc6-70e0-9444-d1116bb27380"}] },
   { id:4, short:"Semantic layer", title:"Edit the Semantic Layer", icon:"semantic",
     tags:["Context","Qlik Cloud Analytics"],
     purpose:"Introduce the value and capability of the semantic layer.",
     interaction:"In Qlik Cloud Analytics, show the semantic layer in the Data Product, confirm the relationships between the datasets and activate the data product.",
     prompts:[],
     outcome:"The Data Product has a defined set of relationships and is activated.",
-    links:[{label:"Qlik Space", url:"https://ukdemosaas.eu.qlikcloud.com/data-integration/catalog/all?space_filter=6ac64c080630039919a2a00f"}] },
+    links:[{label:"Open the Qlik space", url:"https://ukdemosaas.eu.qlikcloud.com/data-integration/catalog/all?space_filter=6ac64c080630039919a2a00f"}] },
   { id:5, short:"Create the app", title:"Create a Qlik Application", icon:"app",
     tags:["Trust","Freedom","Context"],
     purpose:"Build a Qlik application based on the Qlik Data Product.",
@@ -426,6 +451,12 @@ const CHAPTERS = [
     links:[], note:"Continue in the existing Claude session." }
 ];
 
+/* VIDEOS — the recordings already on the site (same files as StandaloneDemo.html).
+   Matched by content: the Standalone demo runs "Utilise the content" (video 7)
+   before "Glossary" (video 8), so chapters 7 and 8 here are swapped over.     */
+const VIDEO_FOR_CHAPTER = {1:1, 2:2, 3:3, 4:4, 5:5, 6:6, 7:8, 8:7};
+CHAPTERS.forEach(c => c.video = `assets/videosection${VIDEO_FOR_CHAPTER[c.id]}.mp4`);
+
 /* ============ ICONS — Qlik line style: gray stroke 1.5, green accent ============ */
 const G="#54565A", A="#009845";
 const ICONS = {
@@ -443,6 +474,7 @@ const ICONS = {
 const icon=(k,s=48)=>`<svg width="${s}" height="${s}" viewBox="0 0 48 48" fill="none" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[k]}</svg>`;
 const tick=`<svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#009845"/><path d="m7 12 3.5 3.5L17 9" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/></svg>`;
 const extIcon=`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>`;
+const playIcon=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></svg>`;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const tagsHTML=t=>t.map(x=>`<span class="tag ${PILLARS.includes(x)?"p":""}">${esc(x)}</span>`).join("");
 
@@ -509,7 +541,8 @@ function renderChapter(id){
   document.getElementById("rail").innerHTML=CHAPTERS.map(x=>`<li><button data-go="ch-${x.id}" class="${x.id===id?"on":""} ${done.has(x.id)?"isdone":""}"><span class="dot">${done.has(x.id)?"✓":x.id}</span><span class="t">${x.short}</span></button></li>`).join("");
   document.getElementById("progTxt").textContent=`${done.size} / ${CHAPTERS.length}`;
   document.getElementById("progBar").style.width=`${done.size/CHAPTERS.length*100}%`;
-  const linkBtns=c.links.map(l=>`<a class="pill ghost" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ${extIcon}</a>`).join("");
+  const linkBtns=c.links.map(l=>`<a class="pill solid" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ${extIcon}</a>`).join("");
+  const primary=linkBtns || `<span class="sessnote">${esc((c.note||"Continue in the existing Claude session").replace(/\.$/,""))}</span>`;
   document.getElementById("panel").innerHTML=`
     <div class="phead">
       <div class="picon">${icon(c.icon,56)}</div>
@@ -518,11 +551,14 @@ function renderChapter(id){
         <svg class="u" viewBox="0 0 340 12" preserveAspectRatio="none"><path d="M0 6 C110 4 230 8 340 5" stroke="url(#cg1)" stroke-width="3" fill="none"/><path d="M40 10 C150 9 250 11 340 9" stroke="url(#cg2)" stroke-width="1.5" fill="none"/></svg>
         <div class="tags">${tagsHTML(c.tags)}</div>
       </div>
+      <div class="pactions">
+        ${primary}
+        <button class="pill video" id="videoBtn">${playIcon} Watch video</button>
+      </div>
     </div>
     <div class="blocks">
       <div class="blk"><h5>Purpose</h5><p>${esc(c.purpose)}</p></div>
-      <div class="blk"><h5>Interaction</h5><p>${esc(c.interaction)}</p>
-        <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">${linkBtns || (c.note?`<span class="note">${extIcon} ${esc(c.note)}</span>`:"")}</div></div>
+      <div class="blk"><h5>Interaction</h5><p>${esc(c.interaction)}</p></div>
       ${c.prompts.length?`<div class="blk wide"><h5>Claude prompt${c.prompts.length>1?"s":""}</h5><div class="prompts">${c.prompts.map(promptHTML).join("")}</div></div>`:""}
       <div class="blk wide outcome"><h5>Expected outcome</h5><p>${esc(c.outcome)}</p>
         <svg class="contrail" style="height:60px" viewBox="0 0 800 60" preserveAspectRatio="none"><path d="M200 30 C450 28 620 36 800 22" stroke="url(#cg1)" stroke-width="2.5" fill="none"/><path d="M320 44 C520 42 680 48 800 38" stroke="url(#cg2)" stroke-width="1.5" fill="none"/></svg></div>
@@ -533,6 +569,7 @@ function renderChapter(id){
       ${next?`<button class="pill solid" data-go="ch-${next.id}" data-complete="${c.id}">Next: ${next.short} →</button>`:`<button class="pill solid" data-go="closing" data-complete="${c.id}">Closing slides →</button>`}
       <span class="hint"><kbd>←</kbd> <kbd>→</kbd> to navigate</span>
     </div>`;
+  document.getElementById("videoBtn").onclick=openVideo;
   document.getElementById("doneBtn").onclick=()=>{ done.has(c.id)?done.delete(c.id):done.add(c.id); save(); renderChapter(id); };
 }
 
@@ -542,11 +579,27 @@ function renderAllPrompts(){
     <div class="prompts">${c.prompts.map(promptHTML).join("")}</div></div>`).join("");
 }
 
+/* ============ VIDEO PLAYER ============ */
+const vov=document.getElementById("vov"), vid=document.getElementById("vid"), vMissing=document.getElementById("vMissing");
+function openVideo(){
+  const c=CHAPTERS.find(x=>x.id===current); if(!c) return;
+  document.getElementById("vTitle").textContent=`Chapter ${c.id} · ${c.title}`;
+  document.getElementById("vOpen").href=c.video;
+  vid.style.display="block"; vMissing.style.display="none";
+  vid.src=c.video; vov.classList.add("open"); vid.play().catch(()=>{});
+}
+function closeVideo(){ vid.pause(); vid.removeAttribute("src"); vid.load(); vov.classList.remove("open"); }
+vid.addEventListener("error",()=>{ if(!vov.classList.contains("open")) return; const c=CHAPTERS.find(x=>x.id===current);
+  vid.style.display="none"; vMissing.style.display="block"; vMissing.textContent=`Video not found: ${c?c.video:""}`; });
+document.getElementById("vClose").onclick=closeVideo;
+vov.addEventListener("click",e=>{ if(e.target===vov) closeVideo(); });
+
 /* ============ ROUTER (hash based: #intro, #ch-3, #closing-2 …) ============ */
 let current=null;
 function show(v){ document.querySelectorAll(".view").forEach(x=>x.classList.remove("on")); document.getElementById(v).classList.add("on"); }
 const nav=k=>{document.querySelectorAll(".navlinks button").forEach(b=>b.classList.toggle("on",b.dataset.go===k));};
 function route(){
+  if(vov.classList.contains("open")) closeVideo();
   const h=(location.hash||"#overview").slice(1);
   if(!/^(intro|closing)/.test(h) && document.fullscreenElement){ document.exitFullscreen().catch(()=>{}); }
   let m;
@@ -575,10 +628,12 @@ document.getElementById("sNext").onclick=()=>slideStep(1);
 document.getElementById("fsBtn").onclick=()=>{ const f=document.getElementById("frame"); if(f.requestFullscreen) f.requestFullscreen().catch(()=>{}); };
 document.getElementById("frame").addEventListener("click",e=>{ if(e.target.closest(".fsx")){ e.stopPropagation(); document.exitFullscreen&&document.exitFullscreen().catch(()=>{}); return; } if(document.fullscreenElement) slideStep(1); });
 document.addEventListener("keydown",e=>{
+  if(vov.classList.contains("open")){ if(e.key==="Escape") closeVideo(); return; }
   if(e.key==="Enter" && e.target.matches(".node[data-go]")) e.target.click();
   if(e.target.matches("input,textarea")) return;
   if(deck){ if(e.key==="ArrowRight"||e.key===" "||e.key==="PageDown"){e.preventDefault();slideStep(1);} if(e.key==="ArrowLeft"||e.key==="PageUp"){e.preventDefault();slideStep(-1);} return; }
   if(current===null) return;
+  if(e.key.toLowerCase()==="v"){ openVideo(); return; }
   if(e.key==="ArrowRight"){ done.add(current); save(); location.hash = current<CHAPTERS.length ? "#ch-"+(current+1) : "#closing"; }
   if(e.key==="ArrowLeft"){ location.hash = current>1 ? "#ch-"+(current-1) : "#intro-"+SLIDES.intro.files.length; }
 });
