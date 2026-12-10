@@ -7,48 +7,75 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="qlik-wellbeing.css?v=6">
+  <link rel="stylesheet" href="qlik-wellbeing.css?v=7">
 
   <script>
     /* ------------------------------------------------------------------
        CONFIG – organisation- and tenant-specific settings.
        Opened from file:// (or with ?demo) the page runs on demo data.
        ------------------------------------------------------------------ */
-    window.WB_CONFIG = {
+    /* Tenant profiles. The default is UKDemoSaaS (OAuth sign-in).
+       Add ?tenant=anonymous to the page address to use the public anonymous-access tenant. */
+    const WB_TENANTS = {
+      default: {
+        label:       "UKDemoSaaS",
+        authType:    "oauth2",
+        host:        "https://ukdemosaas.eu.qlikcloud.com",
+        clientId:    "a6c0a95b5e3ad86f95aa94a9de35c610",
+        redirectUri: location.origin + location.pathname.replace(/[^/]*$/, "") + "oauth-callback.html",
+        appId:       "4fca7aaf-fdf0-4d59-9b21-6252833d9484",
+        sheets: {
+          overview:   { id: "eed5a45b-ea69-491d-a08b-cacbd0828352", title: "1. Wellbeing Overview" },
+          teamLeader: { id: "12fa2dc8-0aae-450a-b3c6-7e92499b1534", title: "2. Team Leader View" },
+          absence:    { id: "da1e28d3-8512-4e5a-a0f0-47ffefea8875", title: "3. Absence, Retention and Training" },
+          pressure:   { id: "1083cd42-9c04-4275-b959-e1e437e09d9c", title: "4. Operational Pressure" }
+        },
+        objects: { filters: "2a2bd76a-a3f7-44db-be46-84711951e8ef" }
+      },
+      anonymous: {
+        label:       "Public demo (anonymous access)",
+        authType:    "anonymous",
+        host:        "https://uk-presales-anon.se.qlikcloud.com",
+        clientId:    "01a144b83e5e8c200901d7edaab5eef9",   // OAuth client of type "Anonymous embed" on this tenant
+        accessCode:  "5a9894b0-375b-4c3a-bb5e-984ef846f495.MusMr8ZYzxOkK7m4OJiWBTWlbfajKKEmaSDVvs8pbTw",  // the app's eac code
+        appId:       "70c02d64-2b3a-467a-9093-dcd0e085ba5f",
+        // Assumed to match the UKDemoSaaS app (IDs are kept when an app is exported and imported).
+        // If a sheet link or the filter pane doesn't load, replace these with the IDs from the anonymous app.
+        sheets: {
+          overview:   { id: "eed5a45b-ea69-491d-a08b-cacbd0828352", title: "1. Wellbeing Overview" },
+          teamLeader: { id: "12fa2dc8-0aae-450a-b3c6-7e92499b1534", title: "2. Team Leader View" },
+          absence:    { id: "da1e28d3-8512-4e5a-a0f0-47ffefea8875", title: "3. Absence, Retention and Training" },
+          pressure:   { id: "1083cd42-9c04-4275-b959-e1e437e09d9c", title: "4. Operational Pressure" }
+        },
+        objects: { filters: "2a2bd76a-a3f7-44db-be46-84711951e8ef" }
+      }
+    };
+    const WB_TENANT_KEY = (new URLSearchParams(location.search).get("tenant") || "default").toLowerCase();
+
+    window.WB_CONFIG = Object.assign({
       orgName:     "Ambulance Service",
       productName: "Workforce Wellbeing",
       logoUrl:     "",            // optional reverse (white) logo for the dark header
       poweredByLogo: "assets/qlik-logo.png",
-      host:        "https://ukdemosaas.eu.qlikcloud.com",
-      clientId:    "a6c0a95b5e3ad86f95aa94a9de35c610",
-      redirectUri: location.origin + location.pathname.replace(/[^/]*$/, "") + "oauth-callback.html",
-      appId:       "4fca7aaf-fdf0-4d59-9b21-6252833d9484",
-      theme:       "qlik-wellbeing",       // id of the uploaded Qlik brand theme
+      theme:       "qlik-wellbeing",       // id of the uploaded Qlik brand theme (upload it on each tenant)
       staffField:  "Staff ID",
-
-      sheets: {
-        overview:   { id: "eed5a45b-ea69-491d-a08b-cacbd0828352", title: "1. Wellbeing Overview" },
-        teamLeader: { id: "12fa2dc8-0aae-450a-b3c6-7e92499b1534", title: "2. Team Leader View" },
-        absence:    { id: "da1e28d3-8512-4e5a-a0f0-47ffefea8875", title: "3. Absence, Retention and Training" },
-        pressure:   { id: "1083cd42-9c04-4275-b959-e1e437e09d9c", title: "4. Operational Pressure" }
-      },
-      objects: { filters: "2a2bd76a-a3f7-44db-be46-84711951e8ef" },
-      lib: {
-        headcount:     "b9b8c146-0f52-4755-9465-030f58ed3cb7",
-        redToday:      "145ee65e-24e3-4f24-ba75-dca93d078fa5",
-        avgStress:     "765e0d58-bee8-453d-89c9-f070e61b6bb9",
-        avgFatigue:    "6c1fa77d-940c-458b-8b5a-a50becdd07a1",
-        sicknessPct:   "8ca2fc7b-ef71-433e-a1a3-d709613d8aeb",
-        welfareOnTime: "15a8970a-29ad-477b-9d99-c2e2de0130e5",
-        pctAmber:      "4a098d32-6697-4c8c-8fa7-64cab7e78e11",
-        pctRed:        "a4cce8c3-af90-4a6f-9eb9-9bf9d2a5c989",
-        missedBreaks:  "5e8b5095-0ebb-4896-979d-6c1302a86d37",
-        overrunPct:    "efce1f25-86da-4759-920f-878359bb6818"
+      // Master measures, referenced by name so the page works on any copy of the app
+      measures: {
+        headcount:     "Average Headcount",
+        redToday:      "Staff in Red Band (Latest Day)",
+        avgStress:     "Average Stress Score",
+        avgFatigue:    "Average Fatigue Index",
+        sicknessPct:   "Sickness Absence %",
+        welfareOnTime: "% Welfare Checks On Time",
+        pctAmber:      "% Staff Days in Amber Band",
+        pctRed:        "% Staff Days in Red Band",
+        missedBreaks:  "Missed Breaks per Shift",
+        overrunPct:    "% Shifts Overrunning"
       },
       stressAmber: 38,
       stressRed:   55,
       watchListSize: 25
-    };
+    }, WB_TENANTS[WB_TENANT_KEY] || WB_TENANTS.default, { tenantKey: WB_TENANTS[WB_TENANT_KEY] ? WB_TENANT_KEY : "default" });
   </script>
 </head>
 <body>
@@ -274,15 +301,15 @@
     </div>
     <div class="q-footer__inner">
       <span>Demonstration only – all staff data is synthetic.</span>
-      <span id="footAsOf"></span>
+      <span><span id="footTenant"></span> <span id="footAsOf"></span></span>
     </div>
   </footer>
 
   <script>
   (function () {
     const cfg = window.WB_CONFIG;
-    const LIVE = !/YOUR-/.test(cfg.host + cfg.appId + cfg.clientId)
-                 && location.protocol !== "file:" && !/[?&]demo\b/.test(location.search);
+    const MISSING = /YOUR-/.test(cfg.host + cfg.appId + cfg.clientId);
+    const LIVE = !MISSING && location.protocol !== "file:" && !/[?&]demo\b/.test(location.search);
     const $ = id => document.getElementById(id);
     const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     const fmt = (v, d = 0) => v == null || isNaN(v) ? "–" : Number(v).toLocaleString("en-GB", { maximumFractionDigits: d, minimumFractionDigits: d });
@@ -300,10 +327,12 @@
     document.title = `${cfg.productName} – ${cfg.orgName}`;
     if (cfg.logoUrl) $("logoSlot").outerHTML = `<img src="${esc(cfg.logoUrl)}" alt="Qlik"><span class="q-brand__divider"></span>`;
     const appUrl = `${cfg.host}/sense/app/${cfg.appId}`;
+    const eac = cfg.accessCode ? `?eac=${encodeURIComponent(cfg.accessCode)}` : "";   // anonymous links need the access code
     const sheetUrl = (sheet, sel) => `${appUrl}/sheet/${sheet}/state/analysis` +
-      (sel ? `/select/${encodeURIComponent(sel.field)}/${encodeURIComponent(sel.value)}` : "");
+      (sel ? `/select/${encodeURIComponent(sel.field)}/${encodeURIComponent(sel.value)}` : "") + eac;
     $("openApp").href = $("poweredOpen").href = sheetUrl(cfg.sheets.overview.id);
     if (cfg.poweredByLogo) $("poweredLogo").src = cfg.poweredByLogo;
+    $("footTenant").textContent = `Tenant: ${cfg.label} ·`;
     document.querySelectorAll("[data-sheet]").forEach(a => a.href = sheetUrl(cfg.sheets[a.dataset.sheet].id));
 
     /* ================================================================
@@ -315,7 +344,9 @@
         const tag = document.createElement("script");
         tag.src = "https://cdn.jsdelivr.net/npm/@qlik/embed-web-components@1/dist/index.min.js";
         tag.crossOrigin = "anonymous";
-        Object.assign(tag.dataset, { host: cfg.host, clientId: cfg.clientId, redirectUri: cfg.redirectUri, accessTokenStorage: "session" });
+        Object.assign(tag.dataset, cfg.authType === "anonymous"
+          ? { host: cfg.host, clientId: cfg.clientId, accessCode: cfg.accessCode, authType: "anonymous" }
+          : { host: cfg.host, clientId: cfg.clientId, redirectUri: cfg.redirectUri, accessTokenStorage: "session" });
         document.head.appendChild(tag);
 
         // Qlik selections bar on each tab that has a [data-selbar] slot (they share one session)
@@ -348,7 +379,7 @@
       // Latest day within the current selection (same logic as the app's "Staff in Red Band (Latest Day)" measure)
       LATEST: `{<[Fact Type]={'Wellbeing'},%DateKey={"$(=Max({<[Fact Type]={'Wellbeing'}>} %DateKey))"}>}`,
       dim: f => ({ qDef: { qFieldDefs: [f] }, qNullSuppression: true }),
-      lib: id => ({ qLibraryId: id, qDef: {} }),
+      lib: name => ({ qDef: { qDef: `[${name}]`, qLabel: name } }),   // master measure by name
       exp: e => ({ qDef: { qDef: e } }),
       async cube(key, def, onData) {
         if (this.objs[key]) { try { await this.doc.destroySessionObject(this.objs[key].id); } catch (e) {} }
@@ -367,7 +398,7 @@
         await pull();
       },
       overview(cb) {
-        const L = cfg.lib;
+        const L = cfg.measures;
         this.cube("kpis", { qDimensions: [], qMeasures: [L.headcount, L.redToday, L.welfareOnTime, L.avgStress, L.avgFatigue, L.sicknessPct].map(this.lib)
           .concat(this.exp("Date(Max({<[Fact Type]={'Wellbeing'}>} Date))")) }, rows => {
           const r = rows[0] || [];
@@ -724,7 +755,9 @@
       } else {
         document.querySelectorAll(".q-slot").forEach(s => s.innerHTML =
           `<div class="q-placeholder"><span>Qlik filter pane<br><code>${esc(s.dataset.object)}</code></span></div>`);
-        status("Preview mode with demo data. Host the page on a web server to connect to Qlik Cloud.");
+        status(MISSING
+          ? `Preview mode with demo data: the ${cfg.label} settings are incomplete (client ID not set).`
+          : "Preview mode with demo data. Host the page on a web server to connect to Qlik Cloud.", MISSING && location.protocol !== "file:");
         document.querySelectorAll("[data-selbar]").forEach(s => s.innerHTML =
           `<div class="q-placeholder q-placeholder--bar">Qlik selections bar – shows current selections when connected</div>`);
       }
