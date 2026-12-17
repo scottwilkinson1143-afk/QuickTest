@@ -86,8 +86,8 @@ section.card { gap: 12px; }
 .search-form { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 
 .split { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
-.split-main { flex: 3 1 520px; min-width: 0; }
-.split-side { flex: 2 1 320px; min-width: 0; border: 1px solid var(--pebble); border-radius: 10px; padding: 16px; background: var(--stone); }
+.split-main { flex: 1 1 760px; min-width: 0; }
+.split-side { flex: 0 1 340px; min-width: 280px; border: 1px solid var(--pebble); border-radius: 10px; padding: 16px; background: var(--stone); }
 .history ol { list-style: none; margin: 12px 0 0; padding: 0; }
 .history li { display: flex; gap: 12px; }
 .history .rail { display: flex; flex-direction: column; align-items: center; width: 14px; flex-shrink: 0; }
@@ -155,3 +155,7 @@ button.tile .go { font-size: 12px; font-weight: 600; color: var(--deep-blue); ma
   .subnav button[aria-current="true"] { border-bottom-color: var(--green); }
   .view.row.on { flex-direction: column; }
 }
+
+/* Track parcels: keep the table readable beside the history panel */
+#results td:nth-child(4) { white-space: nowrap; }
+#results td:last-child { width: 1%; white-space: nowrap; }

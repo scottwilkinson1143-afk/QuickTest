@@ -354,7 +354,7 @@
   var S = { list: [], total: 0, groups: null, params: null };
   function searchParams() { var st = $('st').value; return { q: $('q').value, status: st === 'all' ? null : GROUPS[st] }; }
   function parcelRow(s, inGroup) {
-    return '<tr class="' + (s.ref === picked ? 'picked ' : '') + (inGroup ? 'in-grp' : '') + '"><td class="mono">' + esc(s.ref) + '</td><td>' + esc(s.to) + '</td><td>' + esc(s.service) + '</td><td>' + esc(dShort(s.booked)) + '</td><td>' + chip(s.status) + '</td><td><button class="btn small" type="button" data-hist="' + esc(s.ref) + '">History</button></td></tr>';
+    return '<tr class="' + (s.ref === picked ? 'picked ' : '') + (inGroup ? 'in-grp' : '') + '"><td><button class="link mono" type="button" data-hist="' + esc(s.ref) + '">' + esc(s.ref) + '</button></td><td>' + esc(s.to) + '</td><td>' + esc(s.service) + '</td><td>' + esc(dShort(s.booked)) + '</td><td>' + chip(s.status) + '</td><td><button class="btn small" type="button" data-hist="' + esc(s.ref) + '">History</button></td></tr>';
   }
   function renderResults() {
     var html = '';
