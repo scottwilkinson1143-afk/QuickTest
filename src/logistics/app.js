@@ -212,7 +212,7 @@
   var PROBLEM = ['ADDRESS_ISSUE', 'DAMAGED', 'DELAYED', 'FAILED_ATTEMPT', 'LOST', 'RETURNED'];
   var OPEN_PROBLEM = ['ADDRESS_ISSUE', 'DAMAGED', 'DELAYED', 'FAILED_ATTEMPT'];
   var STATUS = {
-    CREATED: ['Booked', 'info'], AT_HUB: ['In transit', 'info'], OUT_FOR_DELIVERY: ['Out for delivery', 'info'],
+    CREATED: ['Booked', 'info'], COLLECTED: ['Collected', 'info'], AT_HUB: ['In transit', 'info'], OUT_FOR_DELIVERY: ['Out for delivery', 'info'],
     DELIVERED: ['Delivered', 'ok'], DELIVERED_NBR: ['With neighbour', 'ok'], DELIVERED_SAFE: ['Safe place', 'ok'],
     FAILED_ATTEMPT: ['Failed attempt', 'bad'], DELAYED: ['Delayed', 'warn'], ADDRESS_ISSUE: ['Address issue', 'warn'],
     DAMAGED: ['Damaged', 'bad'], LOST: ['Lost', 'bad'], RETURNED: ['Returned', 'lilac']
@@ -228,7 +228,7 @@
   function loadSmb() {
     var inList = "{'" + OPEN_PROBLEM.join("','") + "'}";
     var p1 = kpis([
-      { lib: M.inTransit },
+      "Sum({<[Current Status]={'" + GROUPS.transit.join("','") + "'}>} [Shipment Counter])",
       'Sum({<[Is Last 7 Days]={1}>} [Shipment Counter])',
       'Sum({<[Is Last 4 Weeks]={1}>} [Is On Time]) / Count({<[Is Last 4 Weeks]={1}>} [Is On Time])',
       'Sum({<[Current Status]=' + inList + '>} [Shipment Counter])',
@@ -237,18 +237,32 @@
     ]).then(function (k) {
       var att = k[3].qNum || 0, overdue = k[5].qNum || 0;
       $('smbTiles').innerHTML =
-        tile('In transit', int(k[0].qNum), 'Booked and on the way', '', 'search:transit', 'Track these') +
+        tile('On the way', int(k[0].qNum), 'Booked, collected or in our network', '', 'search:transit', 'Track these') +
         tile('Sent in the last 7 days', int(k[1].qNum), pct(k[2].qNum) + ' on time over the last 4 weeks', 'good', 'search:bydate', 'See by day') +
-        tile('Needs attention', int(att), 'Failed attempts, delays, address or damage', att > 2 ? 'bad' : (att ? 'warn' : 'good'), 'goto:attentionCard', 'See parcels') +
+        tile('Needs attention', int(att), 'Delayed, failed attempt, address issue or damaged', att > 2 ? 'bad' : (att ? 'warn' : 'good'), 'goto:attentionCard', 'See ' + (att === 1 ? 'this parcel' : 'these parcels')) +
         tile('Balance due', gbp(k[4].qNum || 0), overdue ? gbp(overdue) + ' overdue' : 'Nothing overdue', overdue ? 'bad' : '', 'bill:unpaid', 'See unpaid invoices');
       var open = k[6].qNum || 0;
       setText('smbClaims', (open ? open + ' open claim' + (open === 1 ? '' : 's') : 'No open claims') + '. ' + int(k[7].qNum) + ' raised in the last 12 months' +
         (isNaN(k[8].qNum) ? '.' : ', settled in ' + k[8].qNum.toFixed(1) + ' days on average.'));
     });
-    var p2 = shipments({ status: OPEN_PROBLEM, rows: 6 }).then(function (r) {
-      $('attention').innerHTML = r.rows.length ? r.rows.map(function (s) {
+    // The list and the tile use the same statuses, so their counts agree. Lost and returned parcels are closed cases, not counted here.
+    var ATT_ROWS = 25;
+    var p2 = Promise.all([
+      shipments({ status: OPEN_PROBLEM, rows: ATT_ROWS }),
+      cube(['Current Status'], ["Sum({<[Current Status]=" + inList + ">} [Shipment Counter])"], { rows: 10, suppressZero: true, sortExpr: "Sum({<[Current Status]=" + inList + ">} [Shipment Counter])" })
+    ]).then(function (res) {
+      var r = res[0], parts = res[1].rows.map(function (x) {
+        var n = x[1].qNum || 0, lbl = (STATUS[x[0].qText] || [x[0].qText])[0];
+        return { code: x[0].qText, n: n, text: lbl + ': ' + int(n) };
+      });
+      var sum = $('attentionSum');
+      if (sum) sum.innerHTML = r.total ? esc(int(r.total) + (r.total === 1 ? ' parcel needs' : ' parcels need') + ' action: ') +
+        parts.map(function (p) { return chip(p.code).replace(/>[^<]*</, '>' + esc(p.text) + '<'); }).join(' ') : '';
+      var rows = r.rows.map(function (s) {
         return '<tr><td><button class="link mono" type="button" data-hist="' + esc(s.ref) + '">' + esc(s.ref) + '</button></td><td>' + esc(s.to) + '</td><td>' + chip(s.status) + '</td><td class="muted">' + esc(NEXT[s.status] || '') + '</td></tr>';
-      }).join('') : '<tr><td colspan="4" class="muted">Nothing needs your attention right now.</td></tr>';
+      }).join('');
+      if (r.total > r.rows.length) rows += '<tr><td colspan="4"><button class="link" type="button" data-act="search:attention">Showing ' + r.rows.length + ' of ' + int(r.total) + '. See them all in Track parcels</button></td></tr>';
+      $('attention').innerHTML = rows || '<tr><td colspan="4" class="muted">Nothing needs your attention right now.</td></tr>';
     });
     return Promise.all([p1, p2]);
   }
@@ -329,7 +343,7 @@
     });
   }
   function svcName(code) { return (code || '').replace(/_/g, ' ').toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); }); }
-  var GROUPS = { transit: ['CREATED', 'AT_HUB', 'OUT_FOR_DELIVERY'], delivered: ['DELIVERED', 'DELIVERED_NBR', 'DELIVERED_SAFE'], problem: PROBLEM };
+  var GROUPS = { transit: ['CREATED', 'COLLECTED', 'AT_HUB', 'OUT_FOR_DELIVERY'], attention: OPEN_PROBLEM, delivered: ['DELIVERED', 'DELIVERED_NBR', 'DELIVERED_SAFE'], problem: PROBLEM };
   var picked = null;
   var GROUP_BY = {
     to: { field: 'Destination City', label: function (g) { return g.text; }, sort: 'count' },
@@ -823,6 +837,7 @@
       $('q').value = ''; $('grp').value = ''; $('st').value = 'all';
       if (arg === 'transit') $('st').value = 'transit';
       if (arg === 'problem') { $('st').value = 'problem'; $('grp').value = 'status'; }
+      if (arg === 'attention') { $('st').value = 'attention'; }
       if (arg === 'bydate') $('grp').value = 'date';
       clearHistory(); search(); focusCard('trackCard');
     } else if (kind === 'claims') {

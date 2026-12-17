@@ -71,7 +71,8 @@
     <div class="tiles" id="smbTiles"></div>
     <div class="row">
       <section class="card f1" id="attentionCard">
-        <div class="card-head"><h2>Parcels that need your attention</h2><button class="link" type="button" data-act="search:problem">Search all problems</button></div>
+        <div class="card-head"><h2>Parcels that need your attention</h2><button class="link" type="button" data-act="search:attention">Open in Track parcels</button></div>
+        <p class="small" id="attentionSum"></p>
         <div class="scroll-x"><table class="t"><thead><tr><th>Tracking no.</th><th>To</th><th>Status</th><th>What happens next</th></tr></thead><tbody id="attention"></tbody></table></div>
       </section>
     </div>
@@ -123,7 +124,8 @@
           <option value="all">All parcels</option>
           <option value="transit">On the way</option>
           <option value="delivered">Delivered</option>
-          <option value="problem">Problems only</option>
+          <option value="attention">Needs attention</option>
+          <option value="problem">All problems, including lost and returned</option>
         </select>
       </div>
       <div class="field">
