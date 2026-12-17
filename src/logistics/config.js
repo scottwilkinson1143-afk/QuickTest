@@ -18,8 +18,8 @@
       authType: 'anonymous',
       host: 'https://uk-presales-anon.se.qlikcloud.com',
       clientId: '01a144b83e5e8c200901d7edaab5eef9',
-      accessCode: '89c61819-ab39-4e96-b5de-08e69b9f40b9.7HDID3lBRdkMRcVpOq1KLYOBs_bAvGex5Ik3yepREDE',
-      appId: 'f4c4d478-afad-4628-a88e-8a6d9c15a184'
+      accessCode: '1d4f5f09-ca34-401d-a7aa-7e189a14ca16.FvA8-0hvjkeyxRp81y2frKpiUjTeQWEoJ-bIK1yP9mU',
+      appId: '81126425-b54d-4237-81f7-9e5cc176eba9'
       // If this app's chart or master measure ids differ from the UKDemoSaaS app, add
       // objects: { ... } and/or measures: { ... } here with only the ids that differ.
     }
