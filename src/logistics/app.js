@@ -161,8 +161,10 @@
     });
   }
 
-  function tile(label, value, note, cls) {
-    return '<div class="tile"><span class="lbl">' + esc(label) + '</span><span class="val ' + (cls || '') + '">' + esc(value) + '</span><span class="note">' + esc(note || '') + '</span></div>';
+  function tile(label, value, note, cls, act, go) {
+    var inner = '<span class="lbl">' + esc(label) + '</span><span class="val ' + (cls || '') + '">' + esc(value) + '</span><span class="note">' + esc(note || '') + '</span>';
+    if (!act) return '<div class="tile">' + inner + '</div>';
+    return '<button type="button" class="tile" data-act="' + act + '">' + inner + '<span class="go">' + esc(go || 'View') + ' →</span></button>';
   }
 
   var PROBLEM = ['ADDRESS_ISSUE', 'DAMAGED', 'DELAYED', 'FAILED_ATTEMPT', 'LOST', 'RETURNED'];
@@ -193,10 +195,10 @@
     ]).then(function (k) {
       var att = k[3].qNum || 0, overdue = k[5].qNum || 0;
       $('smbTiles').innerHTML =
-        tile('In transit', int(k[0].qNum), 'Booked and on the way') +
-        tile('Sent in the last 7 days', int(k[1].qNum), pct(k[2].qNum) + ' on time over the last 4 weeks', 'good') +
-        tile('Needs attention', int(att), 'Failed attempts, delays, address or damage', att > 2 ? 'bad' : (att ? 'warn' : 'good')) +
-        tile('Balance due', gbp(k[4].qNum || 0), overdue ? gbp(overdue) + ' overdue' : 'Nothing overdue', overdue ? 'bad' : '');
+        tile('In transit', int(k[0].qNum), 'Booked and on the way', '', 'search:transit', 'Track these') +
+        tile('Sent in the last 7 days', int(k[1].qNum), pct(k[2].qNum) + ' on time over the last 4 weeks', 'good', 'search:bydate', 'See by day') +
+        tile('Needs attention', int(att), 'Failed attempts, delays, address or damage', att > 2 ? 'bad' : (att ? 'warn' : 'good'), 'goto:attentionCard', 'See parcels') +
+        tile('Balance due', gbp(k[4].qNum || 0), overdue ? gbp(overdue) + ' overdue' : 'Nothing overdue', overdue ? 'bad' : '', 'bill:unpaid', 'See unpaid invoices');
       var open = k[6].qNum || 0;
       setText('smbClaims', (open ? open + ' open claim' + (open === 1 ? '' : 's') : 'No open claims') + '. ' + int(k[7].qNum) + ' raised in the last 12 months' +
         (isNaN(k[8].qNum) ? '.' : ', settled in ' + k[8].qNum.toFixed(1) + ' days on average.'));
@@ -217,11 +219,11 @@
     ]).then(function (k) {
       var gap = k[3].qNum;
       $('entTiles').innerHTML =
-        tile('Shipments (last 4 weeks)', int(k[0].qNum), int(k[1].qNum) + ' in the last 12 months') +
-        tile('On time', pct(k[2].qNum), (isNaN(gap) ? '' : (gap >= 0 ? '+' : '') + gap.toFixed(1) + ' pts vs SLA ' + pct(k[4].qNum, 0)), gap < 0 ? 'bad' : 'good') +
-        tile('First-attempt delivery', pct(k[5].qNum), 'Delivered first time') +
-        tile('Open claims', int(k[6].qNum), gbp(k[7].qNum || 0) + ' claimed in 12 months') +
-        tile('Cost per parcel', gbp(k[8].qNum || 0), int(k[9].qNum) + ' alerts not yet acknowledged');
+        tile('Shipments (last 4 weeks)', int(k[0].qNum), int(k[1].qNum) + ' in the last 12 months', '', 'search:bydate', 'Track by day') +
+        tile('On time', pct(k[2].qNum), (isNaN(gap) ? '' : (gap >= 0 ? '+' : '') + gap.toFixed(1) + ' pts vs SLA ' + pct(k[4].qNum, 0)), gap < 0 ? 'bad' : 'good', 'goto:entWeekly', 'See trend') +
+        tile('First-attempt delivery', pct(k[5].qNum), 'Delivered first time', '', 'search:problem', 'See problem parcels') +
+        tile('Open claims', int(k[6].qNum), gbp(k[7].qNum || 0) + ' claimed in 12 months', '', 'goto:entClaims', 'See claims') +
+        tile('Cost per parcel', gbp(k[8].qNum || 0), int(k[9].qNum) + ' alerts not yet acknowledged', '', 'bill:breakdown', 'See charges');
     });
     var p2 = cube(['Alert ID'], ['Num(Max([Alert Raised At]))', 'Only([Alert Type])', 'Only([Alert Message])', 'Sum([Alert Unacknowledged])'],
       { rows: 6, sortExpr: 'Max([Alert Raised At])', suppressZero: false }).then(function (r) {
@@ -240,10 +242,10 @@
   function loadInt() {
     var p1 = kpis([{ lib: M.feedSuccess }, { lib: M.feedRuns }, { lib: M.feedRows }, 'Sum({<[Feed Run Succeeded]={0}>} [Feed Run Counter])', 'Count(DISTINCT [Feed Name])']).then(function (k) {
       $('intTiles').innerHTML =
-        tile('Feed success', pct(k[0].qNum), int(k[1].qNum) + ' runs in the last 12 months', k[0].qNum < 0.99 ? 'warn' : 'good') +
-        tile('Rows delivered', int(k[2].qNum), 'Into your own platform') +
-        tile('Failed or partial runs', int(k[3].qNum), 'Retried automatically', k[3].qNum ? 'warn' : 'good') +
-        tile('Active feeds', int(k[4].qNum), 'API, SFTP, Snowflake and Azure Blob');
+        tile('Feed success', pct(k[0].qNum), int(k[1].qNum) + ' runs in the last 12 months', k[0].qNum < 0.99 ? 'warn' : 'good', 'goto:intSuccess', 'See by day') +
+        tile('Rows delivered', int(k[2].qNum), 'Into your own platform', '', 'goto:intFeeds', 'See feeds') +
+        tile('Failed or partial runs', int(k[3].qNum), 'Retried automatically', k[3].qNum ? 'warn' : 'good', 'goto:intFailed', 'See failures') +
+        tile('Active feeds', int(k[4].qNum), 'API, SFTP, Snowflake and Azure Blob', '', 'goto:intFeeds', 'See feeds');
     });
     var p2 = cube(['Feed Run ID'], ['Sum({<[Feed Run Succeeded]={0}>} [Feed Run Counter])', 'Num(Max([Feed Run Started]))', 'Only([Feed Name])', 'Only([Feed Run Status])', 'Only([Feed Error])'],
       { rows: 8, sortExpr: 'Max([Feed Run Started])', suppressZero: true }).then(function (r) {
@@ -411,15 +413,17 @@
       invs.slice().reverse().forEach(function (v) { var k = v.date.getUTCFullYear() + '-' + v.date.getUTCMonth(); if (!seen[k]) { seen[k] = 1; months.push({ k: k, y: v.date.getUTCFullYear(), m: v.date.getUTCMonth() }); } });
       $('bp').innerHTML = '<option value="12">Last 12 months</option><option value="3">Last 3 months</option>' +
         months.map(function (o) { return '<option value="m:' + o.k + '">Invoiced in ' + MON[o.m] + ' ' + o.y + '</option>'; }).join('');
+      $('itInv').innerHTML = invs.slice().reverse().map(function (v) { return '<option value="' + esc(v.ref) + '">' + esc(v.ref + ' · ' + (v.ps && v.pe ? dShort(v.ps) + ' to ' + dLong(v.pe) : '') + ' · ' + gbp(v.gross)) + '</option>'; }).join('');
+      IT.rows = []; loadItems();
       var unpaid = invs.filter(function (v) { return !v.paid; });
       var overdue = unpaid.filter(function (v) { return v.state === 'Overdue'; });
       var next = unpaid.filter(function (v) { return v.state === 'Due'; }).sort(function (a, b) { return a.due - b.due; })[0];
       var lastPay = tx.filter(function (t) { return t.type === 'Payment'; }).slice(-1)[0];
       $('billTiles').innerHTML =
-        tile('Current balance', gbp(k[0].qNum || 0), unpaid.length ? unpaid.length + ' unpaid invoice' + (unpaid.length === 1 ? '' : 's') : 'All invoices paid') +
-        tile('Overdue', gbp(k[1].qNum || 0), overdue.length ? overdue.length + ' invoice' + (overdue.length === 1 ? '' : 's') + ' past due date' : 'Nothing overdue', overdue.length ? 'bad' : 'good') +
-        tile('Next payment due', next ? gbp(next.gross) : '£0.00', next ? 'By ' + dLong(next.due) : 'No upcoming invoices') +
-        tile('Claim credits', gbp(k[2].qNum || 0), 'Credited on invoices in the last 12 months');
+        tile('Current balance', gbp(k[0].qNum || 0), unpaid.length ? unpaid.length + ' unpaid invoice' + (unpaid.length === 1 ? '' : 's') : 'All invoices paid', '', 'bill:unpaid', 'See unpaid invoices') +
+        tile('Overdue', gbp(k[1].qNum || 0), overdue.length ? overdue.length + ' invoice' + (overdue.length === 1 ? '' : 's') + ' past due date' : 'Nothing overdue', overdue.length ? 'bad' : 'good', 'bill:unpaid', 'See unpaid invoices') +
+        tile('Next payment due', next ? gbp(next.gross) : '£0.00', next ? 'By ' + dLong(next.due) : 'No upcoming invoices', '', next ? 'bill:item:' + next.ref : 'bill:unpaid', next ? 'Itemise this invoice' : 'See statement') +
+        tile('Claim credits', gbp(k[2].qNum || 0), 'Credited on invoices in the last 12 months', '', 'bill:credits', 'See credits');
       $('payFacts').innerHTML =
         '<dt>Billing</dt><dd>' + esc(current.billing || '') + ', ' + int(current.terms) + ' days</dd>' +
         '<dt>Average days to pay</dt><dd>' + (isNaN(k[3].qNum) ? '-' : k[3].qNum.toFixed(0)) + '</dd>' +
@@ -478,7 +482,7 @@
       var isInv = t.type === 'Invoice';
       var main = '<tr><td>' + esc(dLong(t.d)) + '</td><td><span class="chip ' + (t.type === 'Payment' ? 'ok' : 'info') + '">' + t.type + '</span></td><td class="mono">' + esc(t.ref) + '</td><td><div>' + esc(t.desc) + '</div>' +
         (t.sub ? '<div class="sub' + (t.subBad ? ' bad' : '') + '">' + esc(t.sub) + '</div>' : '') + '</td><td class="num">' + (t.amt > 0 ? gbp(t.amt) : '') + '</td><td class="num good">' + (t.amt < 0 ? gbp(-t.amt) : '') + '</td><td class="num"><strong>' + gbp(t.bal) + '</strong></td>' +
-        '<td>' + (isInv ? '<button class="btn small" type="button" data-lines="' + esc(t.ref) + '" aria-expanded="' + !!openLines[t.ref] + '">' + (openLines[t.ref] ? 'Hide' : 'Lines') + '</button>' : '') + '</td></tr>';
+        '<td style="white-space:nowrap">' + (isInv ? '<button class="btn small" type="button" data-lines="' + esc(t.ref) + '" aria-expanded="' + !!openLines[t.ref] + '">' + (openLines[t.ref] ? 'Hide' : 'Lines') + '</button> <button class="btn small" type="button" data-act="bill:item:' + esc(t.ref) + '">Itemise</button>' : '') + '</td></tr>';
       if (isInv && openLines[t.ref]) main += '<tr class="lines"><td colspan="8">' + linesTable(t.ref) + '</td></tr>';
       return main;
     }).join('') || '<tr><td colspan="8" class="muted">No transactions match these filters.</td></tr>';
@@ -534,21 +538,124 @@
       setText('breakdownSub', 'What you were charged for across ' + inv.length + ' invoice' + (inv.length === 1 ? '' : 's') + ' in the selected period');
     }).catch(function (e) { console.error(e); });
   }
+  // ---------- itemised bill ----------
+  var IT = { rows: [], total: 0, seq: 0 };
+  function serial(d) { return Math.round(d.getTime() / 86400000) + 25569; }
+  function itemSet() {
+    var inv = invoices.filter(function (v) { return v.ref === $('itInv').value; })[0];
+    if (!inv || !inv.ps || !inv.pe) return null;
+    var base = '[Collection Date]={"=Floor(Num([Collection Date]))>=' + serial(inv.ps) + ' and Floor(Num([Collection Date]))<=' + serial(inv.pe) + '"}';
+    if ($('itSvc').value) base += ", [Service Code]={'" + $('itSvc').value + "'}";
+    if ($('itSur').value) base += ', [Surcharge]={">0"}';
+    var q = clean($('itQ').value), mods = [];
+    if (q) ['Tracking Number', 'Customer Reference', 'Destination Postcode', 'Destination City'].forEach(function (f) { mods.push('<' + base + ', [' + f + ']={"*' + q + '*"}>'); });
+    else mods.push('<' + base + '>');
+    return { set: '{' + mods.join(' + ') + '}', inv: inv, filtered: !!(q || $('itSvc').value || $('itSur').value) };
+  }
+  function itemQuery(set, top, rows) {
+    return cube(['Tracking Number'], ['Sum(' + set + ' [Shipment Counter])', 'Num(Only(' + set + ' [Collection Date]))', 'Only(' + set + ' [Customer Reference])', 'Only(' + set + ' [Service Code])',
+      'Only(' + set + ' [Destination City]) & \' \' & Only(' + set + ' [Destination Postcode])', 'Sum(' + set + ' [Parcel Count])', 'Sum(' + set + ' [Weight (kg)])',
+      'Sum(' + set + ' [Shipping Charge])', 'Sum(' + set + ' [Surcharge])', 'Sum(' + set + ' [Shipping Revenue])'],
+      { rows: rows, top: top, suppressZero: true, sortExpr: 'Min(' + set + ' [Booked At])', sortDir: 1 }).then(function (r) {
+      return { total: r.total, rows: r.rows.map(function (x) {
+        return { ref: x[0].qText, date: qDate(x[2].qNum), cref: x[3].qText === '-' ? '' : x[3].qText, svc: svcName(x[4].qText), to: x[5].qText, parcels: x[6].qNum, kg: x[7].qNum, charge: x[8].qNum || 0, sur: x[9].qNum || 0, total: x[10].qNum || 0 };
+      }) };
+    });
+  }
+  function itemRow(i) {
+    return '<tr><td>' + esc(dShort(i.date)) + '</td><td class="mono"><button class="link mono" type="button" data-hist="' + esc(i.ref) + '">' + esc(i.ref) + '</button></td><td>' + esc(i.cref) + '</td><td>' + esc(i.svc) + '</td><td>' + esc(i.to) + '</td><td class="num">' + int(i.parcels) + '</td><td class="num">' + (isNaN(i.kg) ? '' : i.kg.toFixed(1) + ' kg') + '</td><td class="num">' + gbp(i.charge) + '</td><td class="num">' + (i.sur ? gbp(i.sur) : '') + '</td><td class="num"><strong>' + gbp(i.total) + '</strong></td></tr>';
+  }
+  function loadItems() {
+    var S2 = itemSet(), seq = ++IT.seq;
+    if (!S2) { $('items').innerHTML = '<tr><td colspan="10" class="muted">No invoice selected.</td></tr>'; $('itemsFoot').innerHTML = ''; setText('itemNote', ''); $('moreItems').hidden = true; return Promise.resolve(); }
+    setText('itemNote', 'Loading…');
+    return Promise.all([itemQuery(S2.set, 0, 50), kpis(['Sum(' + S2.set + ' [Shipment Counter])', 'Sum(' + S2.set + ' [Shipping Charge])', 'Sum(' + S2.set + ' [Surcharge])', 'Sum(' + S2.set + ' [Shipping Revenue])', 'Sum(' + S2.set + ' [Parcel Count])'])]).then(function (res) {
+      if (seq !== IT.seq) return;
+      IT.rows = res[0].rows; IT.total = res[0].total; IT.set = S2.set;
+      var k = res[1], inv = S2.inv;
+      renderItems();
+      var foot = '<tr><td colspan="5">' + int(k[0].qNum) + ' shipments' + (S2.filtered ? ' matching the filters' : '') + '</td><td class="num">' + int(k[4].qNum) + '</td><td></td><td class="num">' + gbp(k[1].qNum) + '</td><td class="num">' + gbp(k[2].qNum) + '</td><td class="num">' + gbp(k[3].qNum) + '</td></tr>';
+      if (!S2.filtered) {
+        var net = (k[3].qNum || 0) - inv.credits;
+        foot += (inv.credits ? '<tr><td colspan="9">Less claim credits</td><td class="num">-' + gbp(inv.credits) + '</td></tr>' : '') +
+          '<tr><td colspan="9">Net</td><td class="num">' + gbp(net) + '</td></tr>' +
+          '<tr><td colspan="9">VAT at 20%</td><td class="num">' + gbp(inv.gross - net) + '</td></tr>' +
+          '<tr><td colspan="9">Invoice total ' + esc(inv.ref) + '</td><td class="num">' + gbp(inv.gross) + '</td></tr>';
+      }
+      $('itemsFoot').innerHTML = foot;
+    }).catch(function (e) { console.error(e); setText('itemNote', 'Could not load the itemised bill.'); });
+  }
+  function renderItems() {
+    $('items').innerHTML = IT.rows.map(itemRow).join('') || '<tr><td colspan="10" class="muted">No shipments match these filters.</td></tr>';
+    setText('itemNote', IT.total ? 'Showing ' + IT.rows.length + ' of ' + int(IT.total) + ' shipments, in collection order.' : '');
+    $('moreItems').hidden = IT.rows.length >= IT.total;
+  }
+  function moreItems() { itemQuery(IT.set, IT.rows.length, 50).then(function (r) { IT.rows = IT.rows.concat(r.rows); renderItems(); }); }
+  function itemCsv() {
+    var all = [], btn = $('itemCsv'), set = IT.set, label = btn.textContent;
+    if (!set) return;
+    btn.disabled = true;
+    (function page(top) {
+      btn.textContent = 'Preparing… ' + int(all.length);
+      return itemQuery(set, top, 900).then(function (r) {
+        all = all.concat(r.rows);
+        if (all.length < r.total && all.length < 50000 && r.rows.length) return page(all.length);
+      });
+    })(0).then(function () {
+      var lines = [['Collected', 'Tracking number', 'Your reference', 'Service', 'To', 'Parcels', 'Weight kg', 'Charge', 'Surcharge', 'Total']].concat(all.map(function (i) {
+        return [dLong(i.date), i.ref, i.cref, i.svc, i.to, i.parcels, isNaN(i.kg) ? '' : i.kg.toFixed(2), i.charge.toFixed(2), i.sur.toFixed(2), i.total.toFixed(2)];
+      }));
+      saveCsv(lines, 'itemised-' + $('itInv').value + '.csv');
+    }).catch(function (e) { console.error(e); }).then(function () { btn.disabled = false; btn.textContent = label; });
+  }
+  function saveCsv(lines, name) {
+    var csv = lines.map(function (l) { return l.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+    a.download = name;
+    a.click();
+  }
+
+  // ---------- KPI links ----------
+  function focusCard(id) {
+    var el = $(id); if (!el) return;
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  }
+  function goView(v) { if (view !== v) { view = v; renderTabs(); } }
+  function doAct(act) {
+    var parts = act.split(':'), kind = parts[0], arg = parts.slice(1).join(':');
+    var trackView = current.seg === 'SMB' ? 'home' : 'track';
+    if (kind === 'search') {
+      goView(trackView);
+      $('q').value = ''; $('grp').value = ''; $('st').value = 'all';
+      if (arg === 'transit') $('st').value = 'transit';
+      if (arg === 'problem') { $('st').value = 'problem'; $('grp').value = 'status'; }
+      if (arg === 'bydate') $('grp').value = 'date';
+      clearHistory(); search(); focusCard('trackCard');
+    } else if (kind === 'goto') {
+      goView('home'); focusCard(arg);
+    } else if (kind === 'bill') {
+      goView('billing');
+      if (arg === 'unpaid') { $('bp').value = '12'; $('tt').value = 'open'; $('bq').value = ''; $('lt').value = 'all'; renderLedger(); focusCard('ledgerCard'); }
+      else if (arg === 'credits') { $('bp').value = '12'; $('tt').value = 'all'; $('bq').value = ''; $('lt').value = 'CREDIT'; renderLedger(); focusCard('breakdownCard'); }
+      else if (arg === 'breakdown') { focusCard('breakdownCard'); }
+      else if (arg.indexOf('item:') === 0) { $('itInv').value = arg.slice(5); $('itQ').value = ''; $('itSvc').value = ''; $('itSur').value = ''; loadItems(); focusCard('itemCard'); }
+    }
+  }
+
   function downloadCsv() {
     var lines = [['Date', 'Type', 'Reference', 'Details', 'Charged', 'Paid', 'Balance']].concat(filteredLedger().map(function (t) {
       return [dLong(t.d), t.type, t.ref, t.desc, t.amt > 0 ? t.amt.toFixed(2) : '', t.amt < 0 ? (-t.amt).toFixed(2) : '', t.bal.toFixed(2)];
     }));
-    var csv = lines.map(function (l) { return l.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
-    var a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
-    a.download = 'statement-' + current.id + '.csv';
-    a.click();
+    saveCsv(lines, 'statement-' + current.id + '.csv');
   }
 
   // ---------- events ----------
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-tab],[data-hist],[data-goto],[data-grp],[data-grpmore],[data-lines]');
+    var t = e.target.closest('[data-tab],[data-hist],[data-goto],[data-grp],[data-grpmore],[data-lines],[data-act]');
     if (!t) return;
+    if (t.hasAttribute('data-act')) { doAct(t.getAttribute('data-act')); return; }
     if (t.hasAttribute('data-grp')) { toggleGroup(+t.getAttribute('data-grp')); return; }
     if (t.hasAttribute('data-grpmore')) { moreInGroup(+t.getAttribute('data-grpmore')); return; }
     if (t.hasAttribute('data-lines')) { toggleLines(t.getAttribute('data-lines')); return; }
@@ -570,6 +677,12 @@
   var bqTimer; $('bq').addEventListener('input', function () { clearTimeout(bqTimer); bqTimer = setTimeout(renderLedger, 300); });
   $('grp').addEventListener('change', search);
   $('moreResults').addEventListener('click', moreResults);
+  $('itInv').addEventListener('change', loadItems);
+  $('itSvc').addEventListener('change', loadItems);
+  $('itSur').addEventListener('change', loadItems);
+  var itTimer; $('itQ').addEventListener('input', function () { clearTimeout(itTimer); itTimer = setTimeout(loadItems, 350); });
+  $('moreItems').addEventListener('click', moreItems);
+  $('itemCsv').addEventListener('click', itemCsv);
   $('downloadCsv').addEventListener('click', downloadCsv);
 
   // ---------- start ----------

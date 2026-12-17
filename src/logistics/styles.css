@@ -35,6 +35,7 @@ a, .link { color: var(--deep-blue); font-weight: 500; }
 
 .view { display: none; }
 .view.on { display: flex; }
+.tiles.view.on { display: grid; }
 section.view.on { display: flex; flex-direction: column; }
 .stack { flex-direction: column; gap: 20px; }
 .stack-s { display: flex; flex-direction: column; gap: 10px; }
@@ -123,3 +124,11 @@ section.card { gap: 12px; }
 .t .inner th { font-size: 11px; padding: 6px 8px; }
 .t .inner td { padding: 6px 8px; border-bottom: 1px solid var(--pebble); }
 .t tfoot td { font-weight: 700; border-top: 1px solid var(--pebble); padding: 10px; }
+
+button.tile { font: inherit; text-align: left; cursor: pointer; color: inherit; }
+button.tile:hover { border-color: var(--deep-blue); box-shadow: 0 1px 4px rgba(24, 39, 69, 0.12); }
+button.tile:focus-visible { outline: 3px solid var(--sky); outline-offset: 2px; }
+button.tile .go { font-size: 12px; font-weight: 600; color: var(--deep-blue); margin-top: 2px; }
+.flash { animation: flash 1.2s ease-out; }
+@keyframes flash { from { box-shadow: 0 0 0 4px var(--sky); } to { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .flash { animation: none; } }
