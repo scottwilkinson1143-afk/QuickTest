@@ -141,8 +141,17 @@
       v.classList.toggle('on', v.getAttribute('data-views').split(' ').indexOf(key) >= 0);
     });
     renderSubs();
+    layoutSplit();
     window.dispatchEvent(new Event('resize'));
   }
+  // The history side panel needs about 1120px beside the results table. Below that it is hidden and History opens a pop-up.
+  var SPLIT_MIN = 1120;
+  function splitStacked() { var sp = document.querySelector('#trackCard .split'); return !sp || sp.clientWidth < SPLIT_MIN; }
+  function layoutSplit() {
+    var sp = document.querySelector('#trackCard .split'); if (!sp || !sp.clientWidth) return;
+    sp.classList.toggle('stacked', sp.clientWidth < SPLIT_MIN);
+  }
+  window.addEventListener('resize', function () { clearTimeout(layoutSplit.t); layoutSplit.t = setTimeout(layoutSplit, 150); });
   // Sub-options: a page can split a view into parts marked data-sub="id" data-sublabel="Label", listed in #subnav.
   function renderSubs() {
     var nav = $('subnav'); if (!nav) return;
@@ -160,7 +169,7 @@
     }).join('');
     document.querySelectorAll('[data-sub]').forEach(function (el) { el.classList.toggle('sub-off', el.getAttribute('data-sub') !== cur); });
   }
-  function goSub(id) { if (subOf[view] !== id) { subOf[view] = id; renderSubs(); window.dispatchEvent(new Event('resize')); } }
+  function goSub(id) { if (subOf[view] !== id) { subOf[view] = id; renderSubs(); layoutSplit(); window.dispatchEvent(new Event('resize')); } }
   function viewHas(id) {
     var el = $(id); if (!el) return false;
     var key = (SEG[current.seg] || SEG.SMB).key + '-';
@@ -880,10 +889,10 @@
     if (t.hasAttribute('data-lines')) { toggleLines(t.getAttribute('data-lines')); return; }
     if (t.hasAttribute('data-tab') || t.hasAttribute('data-goto')) { view = t.getAttribute('data-tab') || t.getAttribute('data-goto'); renderTabs(); window.scrollTo(0, 0); }
     if (t.hasAttribute('data-hist')) {
+      // In Track parcels with room for the side panel, show the history there; otherwise (narrow screen, or a list elsewhere) pop it up.
       var ref = t.getAttribute('data-hist');
-      showHistory(ref);
-      reveal($('trackCard'));
-      $('trackCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      if (t.closest('#trackCard') && !splitStacked()) { showHistory(ref); $('history').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+      else popHistory(ref);
     }
   });
   $('customer').addEventListener('change', function () { selectCustomer(this.value); });
