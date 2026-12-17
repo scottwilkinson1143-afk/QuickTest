@@ -74,6 +74,16 @@
           <option value="problem">Problems only</option>
         </select>
       </div>
+      <div class="field">
+        <label for="grp">Group by</label>
+        <select id="grp">
+          <option value="">No grouping</option>
+          <option value="to">To (town)</option>
+          <option value="service">Service</option>
+          <option value="date">Collection date</option>
+          <option value="status">Status</option>
+        </select>
+      </div>
       <button class="btn" type="submit">Search</button>
       <button class="btn ghost" type="button" id="clearSearch">Clear</button>
     </form>
@@ -83,7 +93,7 @@
           <thead><tr><th>Tracking no.</th><th>To</th><th>Service</th><th>Booked</th><th>Status</th><th></th></tr></thead>
           <tbody id="results"></tbody>
         </table>
-        <p class="small muted" id="resultNote"></p>
+        <div class="result-foot"><p class="small muted" id="resultNote"></p><button class="btn small" type="button" id="moreResults" hidden>Show 25 more</button></div>
       </div>
       <aside class="split-side history" id="history">
         <p class="muted">Pick History on any parcel to see each scan from collection to delivery.</p>
@@ -188,7 +198,17 @@
     </div>
     <section class="card">
       <div class="card-head">
-        <div><h2>Transactions</h2><p class="small muted" id="ledgerSub"></p></div>
+        <div><h2>Statement</h2><p class="small muted" id="ledgerSub"></p></div>
+      </div>
+      <div class="search-form">
+        <div class="field">
+          <label for="bp">Period</label>
+          <select id="bp"><option value="12">Last 12 months</option></select>
+        </div>
+        <div class="field grow">
+          <label for="bq">Search</label>
+          <input id="bq" autocomplete="off" placeholder="Invoice number or description">
+        </div>
         <div class="field">
           <label for="tt">Show</label>
           <select id="tt">
@@ -198,9 +218,28 @@
             <option value="open">Unpaid invoices</option>
           </select>
         </div>
+        <div class="field">
+          <label for="lt">Line types</label>
+          <select id="lt">
+            <option value="all">All lines</option>
+            <option value="SERVICE">Delivery charges</option>
+            <option value="SURCHARGE">Surcharges</option>
+            <option value="CREDIT">Claim credits</option>
+          </select>
+        </div>
+      </div>
+      <p class="small muted">Select Lines on any invoice to see what it was made up of.</p>
+      <div class="scroll-x">
+        <table class="t ledger"><thead><tr><th>Date</th><th>Type</th><th>Reference</th><th>Details</th><th class="num">Charged</th><th class="num">Paid</th><th class="num">Balance</th><th></th></tr></thead><tbody id="ledger"></tbody></table>
+      </div>
+      <p class="small muted" id="ledgerNote"></p>
+    </section>
+    <section class="card">
+      <div class="card-head">
+        <div><h2>Charges breakdown</h2><p class="small muted" id="breakdownSub">What you were charged for in the selected period</p></div>
       </div>
       <div class="scroll-x">
-        <table class="t ledger"><thead><tr><th>Date</th><th>Type</th><th>Reference</th><th>Details</th><th class="num">Charged</th><th class="num">Paid</th><th class="num">Balance</th></tr></thead><tbody id="ledger"></tbody></table>
+        <table class="t"><thead><tr><th>Charge</th><th>Type</th><th class="num">Invoices</th><th class="num">Quantity</th><th class="num">Average price</th><th class="num">Net amount</th></tr></thead><tbody id="breakdown"></tbody><tfoot id="breakdownFoot"></tfoot></table>
       </div>
     </section>
   </div>

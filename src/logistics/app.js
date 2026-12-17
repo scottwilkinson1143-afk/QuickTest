@@ -4,7 +4,7 @@
 (function () {
   'use strict';
   var C = window.PORTAL_CONFIG, M = C.measures;
-  var doc = null, customers = [], current = null, view = 'home', billingRows = [];
+  var doc = null, customers = [], current = null, view = 'home', billingRows = [], invoices = [], lineCache = {}, openLines = {};
   var $ = function (id) { return document.getElementById(id); };
 
   // ---------- formatting ----------
@@ -34,7 +34,7 @@
         qDimensions: dims.map(function (f) { return { qDef: { qFieldDefs: [f] }, qNullSuppression: true }; }),
         qMeasures: measures.map(meas),
         qSuppressZero: !!opts.suppressZero,
-        qInitialDataFetch: [{ qTop: 0, qLeft: 0, qWidth: width, qHeight: Math.min(opts.rows || 500, Math.floor(10000 / width)) }]
+        qInitialDataFetch: [{ qTop: opts.top || 0, qLeft: 0, qWidth: width, qHeight: Math.min(opts.rows || 500, Math.floor(10000 / width)) }]
       }
     };
     if (opts.sortExpr) {
@@ -256,39 +256,103 @@
 
   // ---------- parcel search and history ----------
   function clean(q) { return String(q || '').replace(/["'*?{}<>=\[\]]/g, '').trim(); }
-  function shipments(o) {
+  function shipSet(o) {
     var mods = [];
-    var st = o.status ? "[Current Status]={'" + o.status.join("','") + "'}" : '';
+    var extra = [];
+    if (o.status) extra.push("[Current Status]={'" + o.status.join("','") + "'}");
+    if (o.extra) extra.push(o.extra);
+    var tail = extra.length ? ', ' + extra.join(', ') : '';
     var q = clean(o.q);
     if (q) {
       ['Tracking Number', 'Customer Reference', 'Destination Postcode', 'Destination City'].forEach(function (f) {
-        mods.push('<[' + f + ']={"*' + q + '*"}' + (st ? ', ' + st : '') + '>');
+        mods.push('<[' + f + ']={"*' + q + '*"}' + tail + '>');
       });
     } else {
-      mods.push('<' + (st || '[Shipment Counter]={1}') + '>');
+      mods.push('<[Shipment Counter]={1}' + tail + '>');
     }
-    var set = '{' + mods.join(' + ') + '}';
+    return '{' + mods.join(' + ') + '}';
+  }
+  function shipments(o) {
+    var set = shipSet(o);
     return cube(['Tracking Number'], [
       'Sum(' + set + ' [Shipment Counter])',
       'Only(' + set + ' [Destination City])', 'Only(' + set + ' [Destination Postcode])',
       'Only(' + set + ' [Service Code])', 'Num(Max(' + set + ' [Booked At]))', 'Only(' + set + ' [Current Status])'
-    ], { rows: o.rows || 10, suppressZero: true, sortExpr: 'Max(' + set + ' [Booked At])' }).then(function (r) {
+    ], { rows: o.rows || 10, top: o.top || 0, suppressZero: true, sortExpr: 'Max(' + set + ' [Booked At])' }).then(function (r) {
       return { total: r.total, rows: r.rows.map(function (x) {
-        return { ref: x[0].qText, to: (x[2].qText + ' ' + x[3].qText).trim(), service: (x[4].qText || '').replace(/_/g, ' ').toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); }), booked: qDate(x[5].qNum), status: x[6].qText };
+        return { ref: x[0].qText, to: (x[2].qText + ' ' + x[3].qText).trim(), service: svcName(x[4].qText), booked: qDate(x[5].qNum), status: x[6].qText };
       }) };
     });
   }
+  function svcName(code) { return (code || '').replace(/_/g, ' ').toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); }); }
   var GROUPS = { transit: ['CREATED', 'AT_HUB', 'OUT_FOR_DELIVERY'], delivered: ['DELIVERED', 'DELIVERED_NBR', 'DELIVERED_SAFE'], problem: PROBLEM };
   var picked = null;
+  var GROUP_BY = {
+    to: { field: 'Destination City', label: function (g) { return g.text; }, sort: 'count' },
+    service: { field: 'Service Code', label: function (g) { return svcName(g.text); }, sort: 'count' },
+    date: { field: 'Collection Date', label: function (g) { return dTime(qDate(g.num)).replace(/, \d\d:\d\d$/, '') + ' ' + qDate(g.num).getUTCFullYear(); }, sort: 'value' },
+    status: { field: 'Current Status', label: function (g) { return (STATUS[g.text] || [g.text])[0]; }, sort: 'count' }
+  };
+  var S = { list: [], total: 0, groups: null, params: null };
+  function searchParams() { var st = $('st').value; return { q: $('q').value, status: st === 'all' ? null : GROUPS[st] }; }
+  function parcelRow(s, inGroup) {
+    return '<tr class="' + (s.ref === picked ? 'picked ' : '') + (inGroup ? 'in-grp' : '') + '"><td class="mono">' + esc(s.ref) + '</td><td>' + esc(s.to) + '</td><td>' + esc(s.service) + '</td><td>' + esc(dShort(s.booked)) + '</td><td>' + chip(s.status) + '</td><td><button class="btn small" type="button" data-hist="' + esc(s.ref) + '">History</button></td></tr>';
+  }
+  function renderResults() {
+    var html = '';
+    if (S.groups) {
+      S.groups.forEach(function (g, i) {
+        html += '<tr class="grp"><td colspan="6"><button class="grp-btn" type="button" data-grp="' + i + '" aria-expanded="' + !!g.open + '"><span><span class="caret">' + (g.open ? '▾' : '▸') + '</span>' + esc(g.label) + '</span><span class="count">' + int(g.count) + ' parcel' + (g.count === 1 ? '' : 's') + '</span></button></td></tr>';
+        if (g.open) {
+          html += g.rows ? g.rows.map(function (s) { return parcelRow(s, true); }).join('') : '<tr class="in-grp"><td colspan="6" class="muted">Loading…</td></tr>';
+          if (g.rows && g.rows.length < g.count) html += '<tr class="in-grp"><td colspan="6"><button class="link" type="button" data-grpmore="' + i + '">Show 25 more of ' + int(g.count - g.rows.length) + ' remaining</button></td></tr>';
+        }
+      });
+      $('resultNote').textContent = S.total ? int(S.total) + ' matching parcels in ' + S.groups.length + ' groups' + (S.groups.length >= 50 ? ' (largest 50 shown)' : '') + '. Open a group to see its parcels.' : 'No parcels match. Try a different tracking number, reference or postcode.';
+      $('moreResults').hidden = true;
+    } else {
+      html = S.list.map(function (s) { return parcelRow(s, false); }).join('');
+      $('resultNote').textContent = S.total ? 'Showing ' + S.list.length + ' of ' + int(S.total) + ' matching parcels, newest first.' + (S.total > 25 ? ' Tip: group the results to narrow them down.' : '') : 'No parcels match. Try a different tracking number, reference or postcode.';
+      $('moreResults').hidden = S.list.length >= S.total;
+    }
+    $('results').innerHTML = html;
+  }
   function search() {
-    var st = $('st').value;
+    S.params = searchParams();
+    var gb = GROUP_BY[$('grp').value];
     $('resultNote').textContent = 'Searching…';
-    return shipments({ q: $('q').value, status: st === 'all' ? null : GROUPS[st], rows: 10 }).then(function (r) {
-      $('results').innerHTML = r.rows.map(function (s) {
-        return '<tr' + (s.ref === picked ? ' class="picked"' : '') + '><td class="mono">' + esc(s.ref) + '</td><td>' + esc(s.to) + '</td><td>' + esc(s.service) + '</td><td>' + esc(dShort(s.booked)) + '</td><td>' + chip(s.status) + '</td><td><button class="btn small" type="button" data-hist="' + esc(s.ref) + '">History</button></td></tr>';
-      }).join('');
-      $('resultNote').textContent = r.total ? 'Showing ' + r.rows.length + ' of ' + int(r.total) + ' matching parcels, newest first.' : 'No parcels match. Try a different tracking number, reference or postcode.';
+    if (!gb) {
+      S.groups = null;
+      return shipments(Object.assign({ rows: 10 }, S.params)).then(function (r) { S.list = r.rows; S.total = r.total; renderResults(); });
+    }
+    var set = shipSet(S.params);
+    return Promise.all([
+      cube([gb.field], ['Sum(' + set + ' [Shipment Counter])'], { rows: 50, suppressZero: true,
+        sortExpr: gb.sort === 'count' ? 'Sum(' + set + ' [Shipment Counter])' : 'Max([' + gb.field + '])' }),
+      kpis(['Sum(' + set + ' [Shipment Counter])'])
+    ]).then(function (res) {
+      S.total = res[1][0] ? res[1][0].qNum || 0 : 0;
+      S.groups = res[0].rows.map(function (x) {
+        var g = { text: x[0].qText, num: x[0].qNum, count: x[1].qNum || 0, field: gb.field, open: false, rows: null };
+        g.label = gb.label(g);
+        return g;
+      });
+      renderResults();
     });
+  }
+  function groupExtra(g) { return '[' + g.field + "]={'" + String(g.text).replace(/'/g, "''") + "'}"; }
+  function toggleGroup(i) {
+    var g = S.groups[i]; g.open = !g.open; renderResults();
+    if (g.open && !g.rows) {
+      shipments(Object.assign({ rows: 25, extra: groupExtra(g) }, S.params)).then(function (r) { g.rows = r.rows; renderResults(); });
+    }
+  }
+  function moreInGroup(i) {
+    var g = S.groups[i];
+    shipments(Object.assign({ rows: 25, top: g.rows.length, extra: groupExtra(g) }, S.params)).then(function (r) { g.rows = g.rows.concat(r.rows); renderResults(); });
+  }
+  function moreResults() {
+    shipments(Object.assign({ rows: 25, top: S.list.length }, S.params)).then(function (r) { S.list = S.list.concat(r.rows); renderResults(); });
   }
   function clearHistory() { picked = null; $('history').innerHTML = '<p class="muted">Pick History on any parcel to see each scan from collection to delivery.</p>'; }
   function showHistory(ref) {
@@ -342,6 +406,11 @@
       tx.sort(function (a, b) { return a.d - b.d || (a.type === 'Invoice' ? -1 : 1); });
       var bal = 0; tx.forEach(function (t) { bal += t.amt; t.bal = bal; });
       billingRows = tx.slice().reverse();
+      invoices = invs; lineCache = {}; openLines = {};
+      var months = [], seen = {};
+      invs.slice().reverse().forEach(function (v) { var k = v.date.getUTCFullYear() + '-' + v.date.getUTCMonth(); if (!seen[k]) { seen[k] = 1; months.push({ k: k, y: v.date.getUTCFullYear(), m: v.date.getUTCMonth() }); } });
+      $('bp').innerHTML = '<option value="12">Last 12 months</option><option value="3">Last 3 months</option>' +
+        months.map(function (o) { return '<option value="m:' + o.k + '">Invoiced in ' + MON[o.m] + ' ' + o.y + '</option>'; }).join('');
       var unpaid = invs.filter(function (v) { return !v.paid; });
       var overdue = unpaid.filter(function (v) { return v.state === 'Overdue'; });
       var next = unpaid.filter(function (v) { return v.state === 'Due'; }).sort(function (a, b) { return a.due - b.due; })[0];
@@ -357,7 +426,7 @@
         '<dt>Paid on time</dt><dd>' + pct(k[4].qNum, 0) + '</dd>' +
         '<dt>Last payment</dt><dd>' + (lastPay ? gbp(-lastPay.amt) + ' on ' + dLong(lastPay.d) : 'None yet') + '</dd>';
       $('payBtn').textContent = current.seg === 'SMB' ? (overdue.length ? 'Pay overdue now' : 'Pay balance') : 'Remittance details';
-      setText('ledgerSub', 'Last 12 months, newest first · ' + invs.length + ' invoices');
+      setText('ledgerSub', 'Invoices and payments, newest first, with a running balance');
       renderLedger();
       // Recent invoices on the small business home page
       $('smbInvoices').innerHTML = invs.slice(-4).reverse().map(function (v) {
@@ -366,16 +435,107 @@
       }).join('') || '<tr><td colspan="5" class="muted">No invoices yet.</td></tr>';
     });
   }
+  function inPeriod(d) {
+    var p = $('bp').value;
+    if (p === '12') return true;
+    if (p === '3') { var from = new Date(); from.setMonth(from.getMonth() - 3); return d >= from; }
+    var k = p.slice(2); return (d.getUTCFullYear() + '-' + d.getUTCMonth()) === k;
+  }
+  function periodInvoices() {
+    var p = $('bp').value;
+    return invoices.filter(function (v) { return p.indexOf('m:') === 0 ? inPeriod(v.date) : inPeriod(v.date); });
+  }
+  function filteredLedger() {
+    var tt = $('tt').value, q = $('bq').value.trim().toLowerCase();
+    var refs = {}; periodInvoices().forEach(function (v) { refs[v.ref] = 1; });
+    return billingRows.filter(function (t) {
+      if (t.type === 'Invoice' && !refs[t.ref]) return false;
+      if (t.type === 'Payment' && !inPeriod(t.d) && $('bp').value.indexOf('m:') !== 0) return false;
+      if (t.type === 'Payment' && $('bp').value.indexOf('m:') === 0 && !refs[t.ref.replace('PAY', 'INV')]) return false;
+      if (tt === 'open' ? !t.open : (tt !== 'all' && t.type !== tt)) return false;
+      if (q && (t.ref + ' ' + t.desc).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+  }
+  function linesTable(ref) {
+    var L = lineCache[ref];
+    if (!L) return '<span class="muted">Loading lines…</span>';
+    var lt = $('lt').value;
+    var rows = L.filter(function (l) { return lt === 'all' || l.type === lt; });
+    var net = L.reduce(function (a, l) { return a + l.net; }, 0);
+    var inv = invoices.filter(function (v) { return v.ref === ref; })[0];
+    return '<table class="inner"><thead><tr><th>Line</th><th>Type</th><th class="num">Quantity</th><th class="num">Unit price</th><th class="num">Net</th></tr></thead><tbody>' +
+      (rows.map(function (l) {
+        return '<tr><td>' + esc(l.desc) + '</td><td>' + esc(LINE[l.type] || l.type) + '</td><td class="num">' + int(l.qty) + '</td><td class="num">' + (l.type === 'SERVICE' ? gbp(l.unit) : '') + '</td><td class="num">' + gbp(l.net) + '</td></tr>';
+      }).join('') || '<tr><td colspan="5" class="muted">No lines of this type.</td></tr>') +
+      '</tbody><tfoot><tr><td colspan="4">Net ' + (lt !== 'all' ? '(all lines)' : '') + '</td><td class="num">' + gbp(net) + '</td></tr>' +
+      (inv ? '<tr><td colspan="4">Invoice total including VAT</td><td class="num">' + gbp(inv.gross) + '</td></tr>' : '') + '</tfoot></table>';
+  }
+  var LINE = { SERVICE: 'Delivery charge', SURCHARGE: 'Surcharge', CREDIT: 'Claim credit' };
   function renderLedger() {
-    var tt = $('tt').value;
-    var rows = billingRows.filter(function (t) { return tt === 'all' ? true : (tt === 'open' ? t.open : t.type === tt); });
+    var rows = filteredLedger();
     $('ledger').innerHTML = rows.map(function (t) {
-      return '<tr><td>' + esc(dLong(t.d)) + '</td><td><span class="chip ' + (t.type === 'Payment' ? 'ok' : 'info') + '">' + t.type + '</span></td><td class="mono">' + esc(t.ref) + '</td><td><div>' + esc(t.desc) + '</div>' +
-        (t.sub ? '<div class="sub' + (t.subBad ? ' bad' : '') + '">' + esc(t.sub) + '</div>' : '') + '</td><td class="num">' + (t.amt > 0 ? gbp(t.amt) : '') + '</td><td class="num good">' + (t.amt < 0 ? gbp(-t.amt) : '') + '</td><td class="num"><strong>' + gbp(t.bal) + '</strong></td></tr>';
-    }).join('') || '<tr><td colspan="7" class="muted">No transactions of this type.</td></tr>';
+      var isInv = t.type === 'Invoice';
+      var main = '<tr><td>' + esc(dLong(t.d)) + '</td><td><span class="chip ' + (t.type === 'Payment' ? 'ok' : 'info') + '">' + t.type + '</span></td><td class="mono">' + esc(t.ref) + '</td><td><div>' + esc(t.desc) + '</div>' +
+        (t.sub ? '<div class="sub' + (t.subBad ? ' bad' : '') + '">' + esc(t.sub) + '</div>' : '') + '</td><td class="num">' + (t.amt > 0 ? gbp(t.amt) : '') + '</td><td class="num good">' + (t.amt < 0 ? gbp(-t.amt) : '') + '</td><td class="num"><strong>' + gbp(t.bal) + '</strong></td>' +
+        '<td>' + (isInv ? '<button class="btn small" type="button" data-lines="' + esc(t.ref) + '" aria-expanded="' + !!openLines[t.ref] + '">' + (openLines[t.ref] ? 'Hide' : 'Lines') + '</button>' : '') + '</td></tr>';
+      if (isInv && openLines[t.ref]) main += '<tr class="lines"><td colspan="8">' + linesTable(t.ref) + '</td></tr>';
+      return main;
+    }).join('') || '<tr><td colspan="8" class="muted">No transactions match these filters.</td></tr>';
+    setText('ledgerNote', rows.length + ' of ' + billingRows.length + ' transactions shown.');
+    loadBreakdown();
+  }
+  function toggleLines(ref) {
+    openLines[ref] = !openLines[ref];
+    renderLedger();
+    if (openLines[ref] && !lineCache[ref]) {
+      var set = "{<[Invoice Number]={'" + ref.replace(/'/g, "''") + "'}>}";
+      cube(['Invoice Line ID'], ['Count(' + set + ' [Invoice Line ID])', 'Only(' + set + ' [Invoice Line Type])', 'Only(' + set + ' [Invoice Line Description])',
+        'Sum(' + set + ' [Invoice Line Quantity])', 'Only(' + set + ' [Invoice Line Unit Price])', 'Sum(' + set + ' [Invoice Line Net])'], { rows: 100, suppressZero: true }).then(function (r) {
+        var order = { SERVICE: 0, SURCHARGE: 1, CREDIT: 2 };
+        lineCache[ref] = r.rows.map(function (x) { return { type: x[2].qText, desc: x[3].qText, qty: x[4].qNum, unit: x[5].qNum, net: x[6].qNum || 0 }; })
+          .sort(function (a, b) { return (order[a.type] - order[b.type]) || (b.net - a.net); });
+        renderLedger();
+      });
+    }
+  }
+  var bdSeq = 0;
+  function loadBreakdown() {
+    var inv = periodInvoices(), seq = ++bdSeq, lt = $('lt').value, q = $('bq').value.trim();
+    if (!inv.length) { $('breakdown').innerHTML = '<tr><td colspan="6" class="muted">No invoices in this period.</td></tr>'; $('breakdownFoot').innerHTML = ''; return; }
+    var mods = "[Invoice Number]={'" + inv.map(function (v) { return v.ref.replace(/'/g, "''"); }).join("','") + "'}";
+    if (lt !== 'all') mods += ", [Invoice Line Type]={'" + lt + "'}";
+    var cq = clean(q);
+    if (cq && !/^INV/i.test(cq)) mods += ', [Invoice Line Description]={"*' + cq + '*"}';
+    var set = '{<' + mods + '>}';
+    // Group credits into one row so each claim does not get its own line.
+    var dim = "=If([Invoice Line Type]='CREDIT', 'Claim credits', [Invoice Line Description])";
+    var def = {
+      qInfo: { qType: 'portal-cube' },
+      qHyperCubeDef: {
+        qDimensions: [{ qDef: { qFieldDefs: [dim] }, qNullSuppression: true }],
+        qMeasures: ['Count(' + set + ' DISTINCT [Invoice Line ID])', 'Only(' + set + ' [Invoice Line Type])', 'Count(' + set + ' DISTINCT [Invoice Number])', 'Sum(' + set + ' [Invoice Line Quantity])', 'Sum(' + set + ' [Invoice Line Net])'].map(meas),
+        qSuppressZero: true,
+        qInitialDataFetch: [{ qTop: 0, qLeft: 0, qWidth: 6, qHeight: 200 }]
+      }
+    };
+    doc.createSessionObject(def).then(function (obj) { return obj.getLayout().then(function (l) { doc.destroySessionObject(l.qInfo.qId).catch(function () {}); return l; }); }).then(function (l) {
+      if (seq !== bdSeq) return;
+      var rows = (l.qHyperCube.qDataPages[0] ? l.qHyperCube.qDataPages[0].qMatrix : []).map(function (x) {
+        var n = function (c) { return typeof c.qNum === 'number' ? c.qNum : NaN; };
+        var t = x[2].qText === '-' || !x[2].qText ? (x[0].qText === 'Claim credits' ? 'CREDIT' : '') : x[2].qText;
+        return { name: x[0].qText, type: t, invoices: n(x[3]), qty: n(x[4]), net: n(x[5]) || 0 };
+      }).sort(function (a, b) { return b.net - a.net; });
+      var total = rows.reduce(function (a, r) { return a + r.net; }, 0);
+      $('breakdown').innerHTML = rows.map(function (r) {
+        return '<tr><td>' + esc(r.name) + '</td><td>' + esc(LINE[r.type] || r.type) + '</td><td class="num">' + int(r.invoices) + '</td><td class="num">' + (r.type === 'CREDIT' ? '' : int(r.qty)) + '</td><td class="num">' + (r.type === 'SERVICE' && r.qty ? gbp(r.net / r.qty) : '') + '</td><td class="num">' + gbp(r.net) + '</td></tr>';
+      }).join('') || '<tr><td colspan="6" class="muted">No charges match these filters.</td></tr>';
+      $('breakdownFoot').innerHTML = rows.length ? '<tr><td colspan="5">Total net (before VAT)</td><td class="num">' + gbp(total) + '</td></tr>' : '';
+      setText('breakdownSub', 'What you were charged for across ' + inv.length + ' invoice' + (inv.length === 1 ? '' : 's') + ' in the selected period');
+    }).catch(function (e) { console.error(e); });
   }
   function downloadCsv() {
-    var lines = [['Date', 'Type', 'Reference', 'Details', 'Charged', 'Paid', 'Balance']].concat(billingRows.map(function (t) {
+    var lines = [['Date', 'Type', 'Reference', 'Details', 'Charged', 'Paid', 'Balance']].concat(filteredLedger().map(function (t) {
       return [dLong(t.d), t.type, t.ref, t.desc, t.amt > 0 ? t.amt.toFixed(2) : '', t.amt < 0 ? (-t.amt).toFixed(2) : '', t.bal.toFixed(2)];
     }));
     var csv = lines.map(function (l) { return l.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
@@ -387,8 +547,11 @@
 
   // ---------- events ----------
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-tab],[data-hist],[data-goto]');
+    var t = e.target.closest('[data-tab],[data-hist],[data-goto],[data-grp],[data-grpmore],[data-lines]');
     if (!t) return;
+    if (t.hasAttribute('data-grp')) { toggleGroup(+t.getAttribute('data-grp')); return; }
+    if (t.hasAttribute('data-grpmore')) { moreInGroup(+t.getAttribute('data-grpmore')); return; }
+    if (t.hasAttribute('data-lines')) { toggleLines(t.getAttribute('data-lines')); return; }
     if (t.hasAttribute('data-tab') || t.hasAttribute('data-goto')) { view = t.getAttribute('data-tab') || t.getAttribute('data-goto'); renderTabs(); window.scrollTo(0, 0); }
     if (t.hasAttribute('data-hist')) {
       var ref = t.getAttribute('data-hist');
@@ -400,8 +563,13 @@
   $('customer').addEventListener('change', function () { selectCustomer(this.value); });
   $('searchForm').addEventListener('submit', function (e) { e.preventDefault(); search(); });
   $('st').addEventListener('change', search);
-  $('clearSearch').addEventListener('click', function () { $('q').value = ''; $('st').value = 'all'; clearHistory(); search(); });
+  $('clearSearch').addEventListener('click', function () { $('q').value = ''; $('st').value = 'all'; $('grp').value = ''; clearHistory(); search(); });
   $('tt').addEventListener('change', renderLedger);
+  $('bp').addEventListener('change', renderLedger);
+  $('lt').addEventListener('change', renderLedger);
+  var bqTimer; $('bq').addEventListener('input', function () { clearTimeout(bqTimer); bqTimer = setTimeout(renderLedger, 300); });
+  $('grp').addEventListener('change', search);
+  $('moreResults').addEventListener('click', moreResults);
   $('downloadCsv').addEventListener('click', downloadCsv);
 
   // ---------- start ----------
