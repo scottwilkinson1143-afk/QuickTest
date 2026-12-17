@@ -58,8 +58,8 @@ section.card { gap: 12px; }
 .chart .qe, .chart qlik-embed { display: block; width: 100%; height: 100%; }
 
 .t { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
-.t th { text-align: left; font-weight: 600; color: var(--gray); font-size: 12px; padding: 8px 10px; border-bottom: 1px solid var(--pebble); white-space: nowrap; }
-.t td { padding: 10px; border-bottom: 1px solid #f0f1f2; vertical-align: top; }
+.t th { text-align: left; font-weight: 600; color: var(--gray); font-size: 12px; padding: 8px; border-bottom: 1px solid var(--pebble); white-space: nowrap; }
+.t td { padding: 10px 8px; border-bottom: 1px solid #f0f1f2; vertical-align: top; }
 .t tbody tr:last-child td { border-bottom: none; }
 .t .num { text-align: right; font-variant-numeric: tabular-nums; }
 .t tr.picked td { background: var(--ice); }
@@ -161,3 +161,8 @@ button.tile .go { font-size: 12px; font-weight: 600; color: var(--deep-blue); ma
 #results td:last-child { width: 1%; white-space: nowrap; }
 .split.stacked .split-side { display: none; }
 .split.stacked .split-main { flex-basis: 100%; }
+
+/* Wide tables: keep numbers, codes and buttons on one line; long text still wraps */
+.t td.num, .t th.num, .t .mono, .t .nw, .t td .btn, .t td .chip { white-space: nowrap; }
+.view:not(.on), .view.on.sub-off { display: none !important; }
+#claims td:nth-child(2), #ledger > tr > td:first-child, #items td:first-child { white-space: nowrap; }

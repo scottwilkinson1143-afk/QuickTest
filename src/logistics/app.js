@@ -637,11 +637,11 @@
     });
   }
   function itemRow(i, inGroup) {
-    return '<tr' + (inGroup ? ' class="in-grp"' : '') + '><td>' + esc(dShort(i.date)) + '</td><td class="mono"><button class="link mono" type="button" data-pop="' + esc(i.ref) + '" title="Show parcel history">' + esc(i.ref) + '</button></td><td>' + esc(i.cref) + '</td><td>' + esc(i.svc) + '</td><td>' + esc(i.to) + '</td><td class="num">' + int(i.parcels) + '</td><td class="num">' + (isNaN(i.kg) ? '' : i.kg.toFixed(1) + ' kg') + '</td><td class="num">' + gbp(i.charge) + '</td><td class="num">' + (i.sur ? gbp(i.sur) : '') + '</td><td class="num"><strong>' + gbp(i.total) + '</strong></td><td><button class="btn small" type="button" data-pop="' + esc(i.ref) + '">History</button></td></tr>';
+    return '<tr' + (inGroup ? ' class="in-grp"' : '') + '><td>' + esc(dShort(i.date)) + '</td><td class="mono"><button class="link mono" type="button" data-pop="' + esc(i.ref) + '" title="Show parcel history">' + esc(i.ref) + '</button></td><td>' + esc(i.cref) + '</td><td>' + esc(i.svc) + '</td><td class="nw">' + esc(i.to) + '</td><td class="num">' + int(i.parcels) + '</td><td class="num">' + (isNaN(i.kg) ? '' : i.kg.toFixed(1) + ' kg') + '</td><td class="num">' + gbp(i.charge) + '</td><td class="num">' + (i.sur ? gbp(i.sur) : '') + '</td><td class="num"><strong>' + gbp(i.total) + '</strong></td></tr>';
   }
   function loadItems() {
     var S2 = itemSet(), seq = ++IT.seq;
-    if (!S2) { $('items').innerHTML = '<tr><td colspan="11" class="muted">No invoice selected.</td></tr>'; $('itemsFoot').innerHTML = ''; setText('itemNote', ''); $('moreItems').hidden = true; return Promise.resolve(); }
+    if (!S2) { $('items').innerHTML = '<tr><td colspan="10" class="muted">No invoice selected.</td></tr>'; $('itemsFoot').innerHTML = ''; setText('itemNote', ''); $('moreItems').hidden = true; return Promise.resolve(); }
     setText('itemNote', 'Loading…');
     IT.set = S2.set;
     return Promise.all([itemQuery(S2.set, 0, 50), loadItemGroups(S2.set), kpis(['Sum(' + S2.set + ' [Shipment Counter])', 'Sum(' + S2.set + ' [Shipping Charge])', 'Sum(' + S2.set + ' [Surcharge])', 'Sum(' + S2.set + ' [Shipping Revenue])', 'Sum(' + S2.set + ' [Parcel Count])'])]).then(function (res) {
@@ -652,10 +652,10 @@
       var foot = '<tr><td colspan="5">' + int(k[0].qNum) + ' shipments' + (S2.filtered ? ' matching the filters' : '') + '</td><td class="num">' + int(k[4].qNum) + '</td><td></td><td class="num">' + gbp(k[1].qNum) + '</td><td class="num">' + gbp(k[2].qNum) + '</td><td class="num">' + gbp(k[3].qNum) + '</td></tr>';
       if (!S2.filtered) {
         var net = (k[3].qNum || 0) - inv.credits;
-        foot += (inv.credits ? '<tr><td colspan="9">Less claim credits</td><td class="num">-' + gbp(inv.credits) + '</td><td></td></tr>' : '') +
-          '<tr><td colspan="9">Net</td><td class="num">' + gbp(net) + '</td><td></td></tr>' +
-          '<tr><td colspan="9">VAT at 20%</td><td class="num">' + gbp(inv.gross - net) + '</td><td></td></tr>' +
-          '<tr><td colspan="9">Invoice total ' + esc(inv.ref) + '</td><td class="num">' + gbp(inv.gross) + '</td><td></td></tr>';
+        foot += (inv.credits ? '<tr><td colspan="9">Less claim credits</td><td class="num">-' + gbp(inv.credits) + '</td></tr>' : '') +
+          '<tr><td colspan="9">Net</td><td class="num">' + gbp(net) + '</td></tr>' +
+          '<tr><td colspan="9">VAT at 20%</td><td class="num">' + gbp(inv.gross - net) + '</td></tr>' +
+          '<tr><td colspan="9">Invoice total ' + esc(inv.ref) + '</td><td class="num">' + gbp(inv.gross) + '</td></tr>';
       }
       $('itemsFoot').innerHTML = foot;
     }).catch(function (e) { console.error(e); setText('itemNote', 'Could not load the itemised bill.'); });
@@ -669,18 +669,18 @@
     var html = '';
     if (IT.groups) {
       IT.groups.forEach(function (g, i) {
-        html += '<tr class="grp"><td colspan="11"><button class="grp-btn" type="button" data-itgrp="' + i + '" aria-expanded="' + !!g.open + '"><span><span class="caret">' + (g.open ? '▾' : '▸') + '</span>' + esc(g.label) + '</span><span class="count">' + int(g.count) + ' shipment' + (g.count === 1 ? '' : 's') + ' · charge ' + gbp(g.charge) + (g.sur ? ' · surcharge ' + gbp(g.sur) : '') + ' · <strong>' + gbp(g.total) + '</strong></span></button></td></tr>';
+        html += '<tr class="grp"><td colspan="10"><button class="grp-btn" type="button" data-itgrp="' + i + '" aria-expanded="' + !!g.open + '"><span><span class="caret">' + (g.open ? '▾' : '▸') + '</span>' + esc(g.label) + '</span><span class="count">' + int(g.count) + ' shipment' + (g.count === 1 ? '' : 's') + ' · charge ' + gbp(g.charge) + (g.sur ? ' · surcharge ' + gbp(g.sur) : '') + ' · <strong>' + gbp(g.total) + '</strong></span></button></td></tr>';
         if (g.open) {
-          html += g.rows ? g.rows.map(function (r) { return itemRow(r, true); }).join('') : '<tr class="in-grp"><td colspan="11" class="muted">Loading…</td></tr>';
-          if (g.rows && g.rows.length < g.count) html += '<tr class="in-grp"><td colspan="11"><button class="link" type="button" data-itgrpmore="' + i + '">Show 50 more of ' + int(g.count - g.rows.length) + ' remaining</button></td></tr>';
+          html += g.rows ? g.rows.map(function (r) { return itemRow(r, true); }).join('') : '<tr class="in-grp"><td colspan="10" class="muted">Loading…</td></tr>';
+          if (g.rows && g.rows.length < g.count) html += '<tr class="in-grp"><td colspan="10"><button class="link" type="button" data-itgrpmore="' + i + '">Show 50 more of ' + int(g.count - g.rows.length) + ' remaining</button></td></tr>';
         }
       });
-      $('items').innerHTML = html || '<tr><td colspan="11" class="muted">No shipments match these filters.</td></tr>';
+      $('items').innerHTML = html || '<tr><td colspan="10" class="muted">No shipments match these filters.</td></tr>';
       setText('itemNote', IT.groups.length ? IT.groups.length + ' groups' + (IT.groups.length >= 200 ? ' (first 200 shown)' : '') + '. Open a group to see its shipments.' : '');
       $('moreItems').hidden = true;
       return;
     }
-    $('items').innerHTML = IT.rows.map(function (r) { return itemRow(r, false); }).join('') || '<tr><td colspan="11" class="muted">No shipments match these filters.</td></tr>';
+    $('items').innerHTML = IT.rows.map(function (r) { return itemRow(r, false); }).join('') || '<tr><td colspan="10" class="muted">No shipments match these filters.</td></tr>';
     setText('itemNote', IT.total ? 'Showing ' + IT.rows.length + ' of ' + int(IT.total) + ' shipments, in collection order.' : '');
     $('moreItems').hidden = IT.rows.length >= IT.total;
   }
