@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="config.js"></script>
+<script>
+  // Load qlik-embed with settings from config.js (OAuth2 single-page app client).
+  (function () {
+    var c = window.PORTAL_CONFIG, s = document.createElement('script');
+    s.crossOrigin = 'anonymous';
+    s.type = 'application/javascript';
+    s.src = 'https://cdn.jsdelivr.net/npm/@qlik/embed-web-components@1/dist/index.min.js';
+    s.setAttribute('data-host', c.host);
+    s.setAttribute('data-client-id', c.clientId);
+    s.setAttribute('data-redirect-uri', c.redirectUri);
+    s.setAttribute('data-access-token-storage', 'session');
+    s.setAttribute('data-auth-type', 'Oauth2');
+    s.setAttribute('data-auto-redirect', 'true');
+    document.head.appendChild(s);
+  })();
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#10cfc9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg>
+      <span>[Carrier] Customer Portal</span>
+    </div>
+    <div class="picker">
+      <label for="customer">Customer ID</label>
+      <select id="customer" disabled><option>Connecting to Qlik…</option></select>
+      <span id="segPill" class="pill" hidden></span>
+    </div>
+    <div class="who"><div id="userName" class="who-name"></div><div id="userRole"></div></div>
+  </div>
+</header>
+
+<main class="wrap main">
+  <div class="title-row">
+    <div>
+      <h1 id="custName">Loading…</h1>
+      <p id="custSub" class="muted"></p>
+    </div>
+    <p class="small muted" id="freshness"></p>
+  </div>
+
+  <nav class="tabs" id="tabs" aria-label="Portal sections"></nav>
+
+  <div id="status" class="notice" hidden></div>
+
+  <!-- Parcel search: SMB home, enterprise "Track parcels" tab -->
+  <section class="card view" data-views="smb-home ent-track" id="trackCard">
+    <div class="card-head">
+      <h2>Track parcels</h2>
+      <span class="small muted">Search by tracking number, your reference, town or postcode, then pick a parcel to see its journey</span>
+    </div>
+    <form id="searchForm" class="search-form">
+      <div class="field grow">
+        <label for="q">Tracking no., reference, town or postcode</label>
+        <input id="q" autocomplete="off" placeholder="e.g. LD26111701 or Leeds">
+      </div>
+      <div class="field">
+        <label for="st">Status</label>
+        <select id="st">
+          <option value="all">All parcels</option>
+          <option value="transit">On the way</option>
+          <option value="delivered">Delivered</option>
+          <option value="problem">Problems only</option>
+        </select>
+      </div>
+      <button class="btn" type="submit">Search</button>
+      <button class="btn ghost" type="button" id="clearSearch">Clear</button>
+    </form>
+    <div class="split">
+      <div class="split-main scroll-x">
+        <table class="t">
+          <thead><tr><th>Tracking no.</th><th>To</th><th>Service</th><th>Booked</th><th>Status</th><th></th></tr></thead>
+          <tbody id="results"></tbody>
+        </table>
+        <p class="small muted" id="resultNote"></p>
+      </div>
+      <aside class="split-side history" id="history">
+        <p class="muted">Pick History on any parcel to see each scan from collection to delivery.</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Small business home -->
+  <div class="view stack" data-views="smb-home">
+    <div class="tiles" id="smbTiles"></div>
+    <div class="row">
+      <section class="card f3">
+        <div class="card-head"><h2>Parcels that need your attention</h2></div>
+        <div class="scroll-x"><table class="t"><thead><tr><th>Tracking no.</th><th>To</th><th>Status</th><th>What happens next</th></tr></thead><tbody id="attention"></tbody></table></div>
+      </section>
+      <section class="card f2">
+        <div class="card-head"><h2>On-time delivery by month</h2></div>
+        <div class="chart"><div class="qe" data-obj="onTimeMonthly"></div></div>
+      </section>
+    </div>
+    <div class="row">
+      <section class="card f3">
+        <div class="card-head"><h2>Recent invoices</h2><button class="link" type="button" data-goto="billing">See account &amp; billing</button></div>
+        <div class="scroll-x"><table class="t"><thead><tr><th>Invoice</th><th>Period</th><th class="num">Amount</th><th>Due</th><th>Status</th></tr></thead><tbody id="smbInvoices"></tbody></table></div>
+      </section>
+      <section class="card f2 stack-s">
+        <h2>Claims</h2>
+        <p id="smbClaims" class="muted"></p>
+        <div class="btns"><button class="btn" type="button">Raise a claim</button><button class="btn ghost" type="button">View claims</button></div>
+        <div class="upsell"><strong>Shipping more?</strong> See delivery performance by region and service with Analytics Plus.</div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Enterprise analytics home -->
+  <div class="view stack" data-views="ent-home">
+    <div class="tiles" id="entTiles"></div>
+    <div class="row">
+      <section class="card f3">
+        <div class="card-head"><h2>On-time % by week vs SLA</h2></div>
+        <div class="chart tall"><div class="qe" data-obj="onTimeWeekly"></div></div>
+      </section>
+      <section class="card f2">
+        <div class="card-head"><h2>On-time % by delivery region</h2></div>
+        <div class="chart tall"><div class="qe" data-obj="onTimeRegion"></div></div>
+      </section>
+    </div>
+    <section class="card">
+      <div class="card-head"><h2>Performance by collection site</h2></div>
+      <div class="chart"><div class="qe" data-obj="siteTable"></div></div>
+    </section>
+    <div class="row">
+      <section class="card f2">
+        <div class="card-head"><h2>Claims raised by month</h2></div>
+        <div class="chart"><div class="qe" data-obj="claimsByMonth"></div></div>
+      </section>
+      <section class="card f1 stack-s">
+        <h2>Recent alerts</h2>
+        <ul class="list" id="alerts"></ul>
+      </section>
+      <section class="card f1 stack-s">
+        <h2>Team notes</h2>
+        <p class="small muted">Private to your organisation</p>
+        <ul class="list" id="notes"></ul>
+      </section>
+    </div>
+  </div>
+
+  <!-- Enterprise integration home -->
+  <div class="view stack" data-views="int-home">
+    <div class="notice lilac">This customer takes its data as raw feeds into its own platform, so the portal shows feed health rather than dashboards.</div>
+    <div class="tiles" id="intTiles"></div>
+    <section class="card">
+      <div class="card-head"><h2>Data feeds</h2></div>
+      <div class="chart"><div class="qe" data-obj="feedTable"></div></div>
+    </section>
+    <div class="row">
+      <section class="card f2">
+        <div class="card-head"><h2>Feed success % by day</h2></div>
+        <div class="chart"><div class="qe" data-obj="feedSuccess"></div></div>
+      </section>
+      <section class="card f1 stack-s">
+        <h2>Recent failed runs</h2>
+        <ul class="list" id="failedRuns"></ul>
+      </section>
+    </div>
+  </div>
+
+  <!-- Account & billing (all segments) -->
+  <div class="view stack" data-views="smb-billing ent-billing int-billing">
+    <div class="tiles" id="billTiles"></div>
+    <div class="row">
+      <section class="card f2">
+        <div class="card-head"><h2>Invoiced by month</h2></div>
+        <div class="chart"><div class="qe" data-obj="invoicedByMonth"></div></div>
+      </section>
+      <section class="card f1 stack-s">
+        <h2>Payment</h2>
+        <dl class="facts" id="payFacts"></dl>
+        <div class="btns"><button class="btn" type="button" id="payBtn">Pay balance</button><button class="btn ghost" type="button" id="downloadCsv">Download statement</button></div>
+      </section>
+    </div>
+    <section class="card">
+      <div class="card-head">
+        <div><h2>Transactions</h2><p class="small muted" id="ledgerSub"></p></div>
+        <div class="field">
+          <label for="tt">Show</label>
+          <select id="tt">
+            <option value="all">All transactions</option>
+            <option value="Invoice">Invoices</option>
+            <option value="Payment">Payments</option>
+            <option value="open">Unpaid invoices</option>
+          </select>
+        </div>
+      </div>
+      <div class="scroll-x">
+        <table class="t ledger"><thead><tr><th>Date</th><th>Type</th><th>Reference</th><th>Details</th><th class="num">Charged</th><th class="num">Paid</th><th class="num">Balance</th></tr></thead><tbody id="ledger"></tbody></table>
+      </div>
+    </section>
+  </div>
+
+  <footer class="foot small muted">
+    <span>Analytics powered by Qlik Cloud</span>
+    <span>Demo: the customer is selected and locked in Qlik. Section Access will enforce this for real.</span>
+  </footer>
+</main>
+
+<!-- Hidden anchor that gives the page its Qlik engine session -->
+<div class="anchor" aria-hidden="true"><div class="qe" id="anchorSlot" data-obj="invoicedByMonth"></div></div>
+
+<script src="app.js"></script>
+</body>
+</html>
