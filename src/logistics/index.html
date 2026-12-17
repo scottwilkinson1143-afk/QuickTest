@@ -8,22 +8,6 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script src="config.js"></script>
-<script>
-  // Load qlik-embed with settings from config.js (OAuth2 single-page app client).
-  (function () {
-    var c = window.PORTAL_CONFIG, s = document.createElement('script');
-    s.crossOrigin = 'anonymous';
-    s.type = 'application/javascript';
-    s.src = 'https://cdn.jsdelivr.net/npm/@qlik/embed-web-components@1/dist/index.min.js';
-    s.setAttribute('data-host', c.host);
-    s.setAttribute('data-client-id', c.clientId);
-    s.setAttribute('data-redirect-uri', c.redirectUri);
-    s.setAttribute('data-access-token-storage', 'session');
-    s.setAttribute('data-auth-type', 'Oauth2');
-    s.setAttribute('data-auto-redirect', 'true');
-    document.head.appendChild(s);
-  })();
-</script>
 </head>
 <body>
 <header class="topbar">

@@ -909,17 +909,42 @@
   $('itemCsv').addEventListener('click', itemCsv);
   $('downloadCsv').addEventListener('click', downloadCsv);
 
+  // Check that every chart and master measure in config.js exists in this app (they can differ in a copied app).
+  function checkItems() {
+    var jobs = [];
+    Object.keys(C.objects).forEach(function (k) {
+      jobs.push(Promise.resolve().then(function () { return doc.getObject(C.objects[k]); }).then(function (o) { return o ? null : 'chart ' + k; }, function () { return 'chart ' + k; }));
+    });
+    Object.keys(C.measures).forEach(function (k) {
+      jobs.push(Promise.resolve().then(function () { return doc.getMeasure(C.measures[k]); }).then(function (o) { return o ? null : 'measure ' + k; }, function () { return 'measure ' + k; }));
+    });
+    return Promise.all(jobs).then(function (r) {
+      var missing = r.filter(Boolean);
+      if (!missing.length) return;
+      var n = document.createElement('div');
+      n.className = 'notice bad'; n.id = 'setupWarn';
+      n.textContent = 'This app is missing ' + missing.length + ' item(s) named in config.js, so some tiles or charts will be blank: ' + missing.join(', ') + '. Copy the master items and the Web portal sheet into the app, or put this app\'s ids in config.js.';
+      $('status').parentNode.insertBefore(n, $('status'));
+      console.warn('Missing in app ' + C.appId + ':', missing);
+    });
+  }
+
+  // Keep ?tenant=... when moving between the two layouts.
+  if (location.search) document.querySelectorAll('.foot a[href$=".html"]').forEach(function (a) { a.setAttribute('href', a.getAttribute('href') + location.search); });
+  if (C.anonymous) { var f = document.querySelector('.foot'); if (f) f.insertAdjacentHTML('beforeend', '<span>Anonymous access: no sign-in needed</span>'); }
+
   // ---------- start ----------
   mountCharts();
-  status('Signing in to Qlik and opening the app…');
+  status(C.anonymous ? 'Opening the app…' : 'Signing in to Qlik and opening the app…');
   connect().then(function (d) {
     doc = d;
+    checkItems();
     return doc.unlockAll().then(function () { return doc.clearAll(false); }).then(loadCustomers);
   }).then(function () {
     var want = (location.hash || '').replace('#', '') || C.defaultCustomer;
     return selectCustomer(want);
   }).catch(function (e) {
-    status('Could not connect to Qlik Cloud. Check that you can sign in to the tenant and have access to the app. (' + (e && e.message || e) + ')', true);
+    status((C.anonymous ? 'Could not open the anonymous app. Check the embed access code, the anonymous OAuth client and that this site is an allowed origin on it.' : 'Could not connect to Qlik Cloud. Check that you can sign in to the tenant and have access to the app.') + ' (' + (e && e.message || e) + ')', true);
     console.error(e);
   });
 })();
