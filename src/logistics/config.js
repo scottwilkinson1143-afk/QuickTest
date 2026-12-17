@@ -27,6 +27,7 @@ window.PORTAL_CONFIG = {
     firstAttempt: '41aa22f0-fb5d-471f-a28c-8557a44e2799',
     inTransit: '387fdb68-d5a0-434c-8c58-e3a775c7d04e',
     revenuePerParcel: 'ea0a4c08-772f-4b9e-b3c6-9d455980329f',
+    claimsPer1000: '25c7f66a-84b5-465e-9dc0-e2067fb52f96',
     claims: '24e7588d-dae0-4864-9ee8-e089f6b6b028',
     openClaims: 'bf33d2fd-12b5-4ab7-838b-8980e270ccaa',
     claimResolutionDays: '8dcfc6c3-dc7a-43e4-9d1d-9b0452da2eb2',

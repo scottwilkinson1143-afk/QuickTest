@@ -123,7 +123,7 @@
       <section class="card f2 stack-s">
         <h2>Claims</h2>
         <p id="smbClaims" class="muted"></p>
-        <div class="btns"><button class="btn" type="button">Raise a claim</button><button class="btn ghost" type="button">View claims</button></div>
+        <div class="btns"><button class="btn" type="button">Raise a claim</button><button class="btn ghost" type="button" data-act="claims:all">View claims</button></div>
         <div class="upsell"><strong>Shipping more?</strong> See delivery performance by region and service with Analytics Plus.</div>
       </section>
     </div>
@@ -181,6 +181,49 @@
         <ul class="list" id="failedRuns"></ul>
       </section>
     </div>
+  </div>
+
+  <!-- Claims (all segments) -->
+  <div class="view stack" data-views="smb-claims ent-claims int-claims">
+    <div class="tiles" id="claimTiles"></div>
+    <div class="row">
+      <section class="card f2">
+        <div class="card-head"><h2>Claims raised by month</h2></div>
+        <div class="chart"><div class="qe" data-obj="claimsByMonth"></div></div>
+      </section>
+      <section class="card f1 stack-s">
+        <h2>Raise a claim</h2>
+        <p class="muted">Claims for loss, damage, late or misdelivered parcels can be raised up to 28 days after the expected delivery date.</p>
+        <div class="btns"><button class="btn" type="button">Raise a claim</button></div>
+        <dl class="facts" id="claimFacts"></dl>
+      </section>
+    </div>
+    <section class="card" id="claimsCard">
+      <div class="card-head"><div><h2>Your claims</h2><p class="small muted">Last 12 months, newest first</p></div></div>
+      <form class="search-form" id="claimForm">
+        <div class="field grow">
+          <label for="cq">Claim or tracking number</label>
+          <input id="cq" autocomplete="off" placeholder="e.g. CLM26 or LD2611">
+        </div>
+        <div class="field">
+          <label for="cst">Status</label>
+          <select id="cst"><option value="all">All claims</option><option value="open">Open or in review</option><option value="SETTLED">Settled</option><option value="REJECTED">Rejected</option></select>
+        </div>
+        <div class="field">
+          <label for="cty">Type</label>
+          <select id="cty"><option value="">All types</option><option value="DAMAGED">Damaged</option><option value="LOST">Lost</option><option value="LATE">Late</option><option value="MISDELIVERED">Misdelivered</option></select>
+        </div>
+        <div class="field">
+          <label for="cgrp">Group by</label>
+          <select id="cgrp"><option value="">No grouping</option><option value="type">Type</option><option value="status">Status</option><option value="month">Month raised</option></select>
+        </div>
+        <button class="btn" type="submit">Search</button>
+      </form>
+      <div class="scroll-x">
+        <table class="t"><thead><tr><th>Claim</th><th>Raised</th><th>Type</th><th>Parcel</th><th>Status</th><th class="num">Claimed</th><th class="num">Settled</th><th>Outcome</th></tr></thead><tbody id="claims"></tbody></table>
+      </div>
+      <div class="result-foot"><p class="small muted" id="claimNote"></p><button class="btn small" type="button" id="moreClaims" hidden>Show 25 more</button></div>
+    </section>
   </div>
 
   <!-- Account & billing (all segments) -->
@@ -272,19 +315,28 @@
           <label for="itSur">Show</label>
           <select id="itSur"><option value="">All shipments</option><option value="sur">With surcharges only</option></select>
         </div>
+        <div class="field">
+          <label for="itGrp">Group by</label>
+          <select id="itGrp"><option value="">No grouping</option><option value="service">Service</option><option value="date">Collected</option><option value="to">To (town)</option></select>
+        </div>
       </div>
       <div class="scroll-x">
-        <table class="t"><thead><tr><th>Collected</th><th>Tracking no.</th><th>Your ref</th><th>Service</th><th>To</th><th class="num">Parcels</th><th class="num">Weight</th><th class="num">Charge</th><th class="num">Surcharge</th><th class="num">Total</th></tr></thead><tbody id="items"></tbody><tfoot id="itemsFoot"></tfoot></table>
+        <table class="t"><thead><tr><th>Collected</th><th>Tracking no.</th><th>Your ref</th><th>Service</th><th>To</th><th class="num">Parcels</th><th class="num">Weight</th><th class="num">Charge</th><th class="num">Surcharge</th><th class="num">Total</th><th></th></tr></thead><tbody id="items"></tbody><tfoot id="itemsFoot"></tfoot></table>
       </div>
       <div class="result-foot"><p class="small muted" id="itemNote"></p><button class="btn small" type="button" id="moreItems" hidden>Show 50 more</button></div>
     </section>
   </div>
 
   <footer class="foot small muted">
-    <span>Analytics powered by Qlik Cloud</span>
+    <span>Analytics powered by Qlik Cloud · <a href="challenger.html">Try the challenger layout</a></span>
     <span>Demo: the customer is selected and locked in Qlik. Section Access will enforce this for real.</span>
   </footer>
 </main>
+
+<dialog id="histDialog" class="dialog" aria-labelledby="histTitle">
+  <div class="dialog-head"><span class="small muted">Parcel history</span><button class="btn small" type="button" data-close>Close</button></div>
+  <div id="histBody" class="history"></div>
+</dialog>
 
 <!-- Hidden anchor that gives the page its Qlik engine session -->
 <div class="anchor" aria-hidden="true"><div class="qe" id="anchorSlot" data-obj="invoicedByMonth"></div></div>

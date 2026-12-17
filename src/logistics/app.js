@@ -82,10 +82,13 @@
 
   // ---------- customers ----------
   var SEG = {
-    SMB: { name: 'Small business', bg: '#dbf1d7', key: 'smb', tabs: [['home', 'My parcels'], ['billing', 'Account & billing']] },
-    ENT_ANALYTICS: { name: 'Enterprise analytics', bg: '#d5ecfa', key: 'ent', tabs: [['home', 'Performance'], ['track', 'Track parcels'], ['billing', 'Account & billing']] },
-    ENT_INTEGRATION: { name: 'Enterprise integration', bg: '#f2eff1', key: 'int', tabs: [['home', 'Data feeds'], ['billing', 'Account & billing']] }
+    SMB: { name: 'Small business', bg: '#dbf1d7', key: 'smb', tabs: [['home', 'My parcels'], ['claims', 'Claims'], ['billing', 'Account & billing']] },
+    ENT_ANALYTICS: { name: 'Enterprise analytics', bg: '#d5ecfa', key: 'ent', tabs: [['home', 'Performance'], ['track', 'Track parcels'], ['claims', 'Claims'], ['billing', 'Account & billing']] },
+    ENT_INTEGRATION: { name: 'Enterprise integration', bg: '#f2eff1', key: 'int', tabs: [['home', 'Data feeds'], ['claims', 'Claims'], ['billing', 'Account & billing']] }
   };
+  // A page can set window.PORTAL_LAYOUT = { smb: [[view, label], ...], ent: [...], int: [...] } to use its own tabs.
+  if (window.PORTAL_LAYOUT) Object.keys(SEG).forEach(function (k) { var t = window.PORTAL_LAYOUT[SEG[k].key]; if (t) SEG[k].tabs = t; });
+  var subOf = {};
   function loadCustomers() {
     return cube(['Account Number', 'Customer Name', 'Segment Code', 'Segment (Sorted)'], [
       "Only({1<[Is Admin]={'Yes'}>} [User Name])",
@@ -109,10 +112,10 @@
 
   function selectCustomer(id) {
     var c = customers.filter(function (x) { return x.id === id; })[0] || customers[0];
-    current = c; view = 'home';
+    var seg = SEG[c.seg] || SEG.SMB;
+    current = c; view = seg.tabs[0][0]; subOf = {};
     $('customer').value = c.id;
     history.replaceState(null, '', '#' + c.id);
-    var seg = SEG[c.seg] || SEG.SMB;
     var pill = $('segPill'); pill.hidden = false; pill.textContent = seg.name; pill.style.background = seg.bg;
     setText('userName', c.user || '');
     setText('userRole', (c.title || '') + ' · ' + (/shared/i.test(c.tenancy) ? 'Shared tenant' : 'Dedicated tenant'));
@@ -137,7 +140,45 @@
     document.querySelectorAll('.view').forEach(function (v) {
       v.classList.toggle('on', v.getAttribute('data-views').split(' ').indexOf(key) >= 0);
     });
+    renderSubs();
     window.dispatchEvent(new Event('resize'));
+  }
+  // Sub-options: a page can split a view into parts marked data-sub="id" data-sublabel="Label", listed in #subnav.
+  function renderSubs() {
+    var nav = $('subnav'); if (!nav) return;
+    var parts = [], seen = {};
+    document.querySelectorAll('.view.on[data-sub], .view.on [data-sub]').forEach(function (el) {
+      var id = el.getAttribute('data-sub');
+      if (!seen[id]) { seen[id] = 1; parts.push([id, el.getAttribute('data-sublabel') || id]); }
+    });
+    var cur = subOf[view];
+    if (!seen[cur]) cur = subOf[view] = parts.length ? parts[0][0] : null;
+    nav.hidden = parts.length < 2;
+    document.body.classList.toggle('has-subs', parts.length > 1);
+    nav.innerHTML = parts.map(function (p) {
+      return '<button type="button" data-sub-go="' + esc(p[0]) + '" aria-current="' + (p[0] === cur) + '">' + esc(p[1]) + '</button>';
+    }).join('');
+    document.querySelectorAll('[data-sub]').forEach(function (el) { el.classList.toggle('sub-off', el.getAttribute('data-sub') !== cur); });
+  }
+  function goSub(id) { if (subOf[view] !== id) { subOf[view] = id; renderSubs(); window.dispatchEvent(new Event('resize')); } }
+  function viewHas(id) {
+    var el = $(id); if (!el) return false;
+    var key = (SEG[current.seg] || SEG.SMB).key + '-';
+    for (var v = el.closest('[data-views]'); v; v = v.parentElement && v.parentElement.closest('[data-views]')) {
+      if (v.getAttribute('data-views').split(' ').some(function (k) { return k.indexOf(key) === 0; })) return true;
+    }
+    return false;
+  }
+  // Show the tab and sub-option that hold an element.
+  function reveal(el) {
+    var key = (SEG[current.seg] || SEG.SMB).key + '-';
+    var v = el.closest('.view');
+    if (v) {
+      var tok = v.getAttribute('data-views').split(' ').filter(function (k) { return k.indexOf(key) === 0; })[0];
+      if (tok) goView(tok.slice(key.length));
+    }
+    var sub = el.closest('[data-sub]');
+    if (sub) goSub(sub.getAttribute('data-sub'));
   }
 
   function status(msg, bad) {
@@ -147,10 +188,11 @@
   // ---------- data per view ----------
   function refresh() {
     var seg = (SEG[current.seg] || SEG.SMB).key;
-    var jobs = [loadFreshness(), loadBilling()];
-    if (seg === 'smb') jobs.push(loadSmb(), search());
-    if (seg === 'ent') jobs.push(loadEnt(), search());
-    if (seg === 'int') jobs.push(loadInt());
+    var jobs = [loadFreshness(), loadBilling(), loadClaims()];
+    if (seg === 'smb') jobs.push(loadSmb());
+    if (seg === 'ent') jobs.push(loadEnt());
+    if (seg === 'int' && viewHas('intTiles')) jobs.push(loadInt());
+    if (viewHas('trackCard')) jobs.push(search());
     clearHistory();
     return Promise.all(jobs);
   }
@@ -222,7 +264,7 @@
         tile('Shipments (last 4 weeks)', int(k[0].qNum), int(k[1].qNum) + ' in the last 12 months', '', 'search:bydate', 'Track by day') +
         tile('On time', pct(k[2].qNum), (isNaN(gap) ? '' : (gap >= 0 ? '+' : '') + gap.toFixed(1) + ' pts vs SLA ' + pct(k[4].qNum, 0)), gap < 0 ? 'bad' : 'good', 'goto:entWeekly', 'See trend') +
         tile('First-attempt delivery', pct(k[5].qNum), 'Delivered first time', '', 'search:problem', 'See problem parcels') +
-        tile('Open claims', int(k[6].qNum), gbp(k[7].qNum || 0) + ' claimed in 12 months', '', 'goto:entClaims', 'See claims') +
+        tile('Open claims', int(k[6].qNum), gbp(k[7].qNum || 0) + ' claimed in 12 months', '', 'claims:open', 'See open claims') +
         tile('Cost per parcel', gbp(k[8].qNum || 0), int(k[9].qNum) + ' alerts not yet acknowledged', '', 'bill:breakdown', 'See charges');
     });
     var p2 = cube(['Alert ID'], ['Num(Max([Alert Raised At]))', 'Only([Alert Type])', 'Only([Alert Message])', 'Sum([Alert Unacknowledged])'],
@@ -357,12 +399,15 @@
     shipments(Object.assign({ rows: 25, top: S.list.length }, S.params)).then(function (r) { S.list = S.list.concat(r.rows); renderResults(); });
   }
   function clearHistory() { picked = null; $('history').innerHTML = '<p class="muted">Pick History on any parcel to see each scan from collection to delivery.</p>'; }
-  function showHistory(ref) {
-    picked = ref;
-    document.querySelectorAll('#results tr').forEach(function (tr) { tr.classList.toggle('picked', !!tr.querySelector('[data-hist="' + ref.replace(/"/g, '') + '"]')); });
+  function showHistory(ref, target) {
+    var box = target || $('history');
+    if (!target) {
+      picked = ref;
+      document.querySelectorAll('#results tr').forEach(function (tr) { tr.classList.toggle('picked', !!tr.querySelector('[data-hist="' + ref.replace(/"/g, '') + '"]')); });
+    }
     var r1 = clean(ref);
     var set = "{<[Tracking Number]={'" + r1 + "'}, [Customer Visible]={'Yes'}>}";
-    $('history').innerHTML = '<p class="muted">Loading ' + esc(ref) + '…</p>';
+    box.innerHTML = '<p class="muted">Loading ' + esc(ref) + '…</p>';
     return Promise.all([
       cube(['Scan Time'], ['Count(' + set + ' [Scan Time])', 'Only(' + set + ' [Scan Event])', 'Only(' + set + ' [Scan Depot])', 'Max(' + set + ' [Is Exception Scan])', 'Only(' + set + ' [Scan Note])'],
         { rows: 40, suppressZero: true, sortExpr: 'Max(' + set + ' [Scan Time])' }),
@@ -373,7 +418,7 @@
     ]).then(function (res) {
       var ev = res[0].rows, k = res[1];
       var code = k[5] && k[5].qText;
-      var html = '<div class="small muted">Parcel history</div><strong style="font-size:16px;color:#182745">' + esc(ref) + '</strong>' +
+      var html = '<div class="small muted">Parcel history</div><strong id="histTitle" style="font-size:16px;color:#182745">' + esc(ref) + '</strong>' +
         '<div class="small muted">' + esc(k[0].qText) + ' to ' + esc(k[1].qText) + ' · ' + esc((k[2].qText || '').replace(/_/g, ' ').toLowerCase()) + ' · ' + int(k[4].qNum) + ' parcel(s), ' + (k[3].qNum || 0).toFixed(1) + ' kg' +
         (k[6].qText && k[6].qText !== '-' ? ' · ref ' + esc(k[6].qText) : '') + '</div><ol>';
       html += ev.map(function (x, i) {
@@ -381,8 +426,14 @@
         return '<li><div class="rail"><span class="dot' + (i === 0 ? ' first' : '') + (exc ? ' exc' : '') + '"></span><span class="line"></span></div><div class="ev"><strong class="' + (exc ? 'exc' : '') + '">' + esc(x[2].qText) + '</strong><span class="small muted">' + esc(dTime(qDate(x[0].qNum))) + ' · ' + esc(x[3].qText) + (x[5].qText && x[5].qText !== '-' ? ' · ' + esc(x[5].qText) : '') + '</span></div></li>';
       }).join('') + '</ol>';
       if (['DAMAGED', 'LOST', 'DELAYED'].indexOf(code) >= 0) html += '<button class="btn ghost" type="button">Raise a claim for this parcel</button>';
-      $('history').innerHTML = html;
-    }).catch(function (e) { $('history').innerHTML = '<p class="bad">Could not load the history.</p>'; console.error(e); });
+      box.innerHTML = html;
+    }).catch(function (e) { box.innerHTML = '<p class="bad">Could not load the history.</p>'; console.error(e); });
+  }
+
+  function popHistory(ref) {
+    var dlg = $('histDialog');
+    showHistory(ref, $('histBody'));
+    if (dlg.showModal) { if (!dlg.open) dlg.showModal(); } else dlg.setAttribute('open', '');
   }
 
   // ---------- billing ----------
@@ -423,7 +474,7 @@
         tile('Current balance', gbp(k[0].qNum || 0), unpaid.length ? unpaid.length + ' unpaid invoice' + (unpaid.length === 1 ? '' : 's') : 'All invoices paid', '', 'bill:unpaid', 'See unpaid invoices') +
         tile('Overdue', gbp(k[1].qNum || 0), overdue.length ? overdue.length + ' invoice' + (overdue.length === 1 ? '' : 's') + ' past due date' : 'Nothing overdue', overdue.length ? 'bad' : 'good', 'bill:unpaid', 'See unpaid invoices') +
         tile('Next payment due', next ? gbp(next.gross) : '£0.00', next ? 'By ' + dLong(next.due) : 'No upcoming invoices', '', next ? 'bill:item:' + next.ref : 'bill:unpaid', next ? 'Itemise this invoice' : 'See statement') +
-        tile('Claim credits', gbp(k[2].qNum || 0), 'Credited on invoices in the last 12 months', '', 'bill:credits', 'See credits');
+        tile('Claim credits', gbp(k[2].qNum || 0), 'Credited on invoices in the last 12 months', '', 'claims:SETTLED', 'See settled claims');
       $('payFacts').innerHTML =
         '<dt>Billing</dt><dd>' + esc(current.billing || '') + ', ' + int(current.terms) + ' days</dd>' +
         '<dt>Average days to pay</dt><dd>' + (isNaN(k[3].qNum) ? '-' : k[3].qNum.toFixed(0)) + '</dd>' +
@@ -562,33 +613,76 @@
       }) };
     });
   }
-  function itemRow(i) {
-    return '<tr><td>' + esc(dShort(i.date)) + '</td><td class="mono"><button class="link mono" type="button" data-hist="' + esc(i.ref) + '">' + esc(i.ref) + '</button></td><td>' + esc(i.cref) + '</td><td>' + esc(i.svc) + '</td><td>' + esc(i.to) + '</td><td class="num">' + int(i.parcels) + '</td><td class="num">' + (isNaN(i.kg) ? '' : i.kg.toFixed(1) + ' kg') + '</td><td class="num">' + gbp(i.charge) + '</td><td class="num">' + (i.sur ? gbp(i.sur) : '') + '</td><td class="num"><strong>' + gbp(i.total) + '</strong></td></tr>';
+  function itemRow(i, inGroup) {
+    return '<tr' + (inGroup ? ' class="in-grp"' : '') + '><td>' + esc(dShort(i.date)) + '</td><td class="mono"><button class="link mono" type="button" data-pop="' + esc(i.ref) + '" title="Show parcel history">' + esc(i.ref) + '</button></td><td>' + esc(i.cref) + '</td><td>' + esc(i.svc) + '</td><td>' + esc(i.to) + '</td><td class="num">' + int(i.parcels) + '</td><td class="num">' + (isNaN(i.kg) ? '' : i.kg.toFixed(1) + ' kg') + '</td><td class="num">' + gbp(i.charge) + '</td><td class="num">' + (i.sur ? gbp(i.sur) : '') + '</td><td class="num"><strong>' + gbp(i.total) + '</strong></td><td><button class="btn small" type="button" data-pop="' + esc(i.ref) + '">History</button></td></tr>';
   }
   function loadItems() {
     var S2 = itemSet(), seq = ++IT.seq;
-    if (!S2) { $('items').innerHTML = '<tr><td colspan="10" class="muted">No invoice selected.</td></tr>'; $('itemsFoot').innerHTML = ''; setText('itemNote', ''); $('moreItems').hidden = true; return Promise.resolve(); }
+    if (!S2) { $('items').innerHTML = '<tr><td colspan="11" class="muted">No invoice selected.</td></tr>'; $('itemsFoot').innerHTML = ''; setText('itemNote', ''); $('moreItems').hidden = true; return Promise.resolve(); }
     setText('itemNote', 'Loading…');
-    return Promise.all([itemQuery(S2.set, 0, 50), kpis(['Sum(' + S2.set + ' [Shipment Counter])', 'Sum(' + S2.set + ' [Shipping Charge])', 'Sum(' + S2.set + ' [Surcharge])', 'Sum(' + S2.set + ' [Shipping Revenue])', 'Sum(' + S2.set + ' [Parcel Count])'])]).then(function (res) {
+    IT.set = S2.set;
+    return Promise.all([itemQuery(S2.set, 0, 50), loadItemGroups(S2.set), kpis(['Sum(' + S2.set + ' [Shipment Counter])', 'Sum(' + S2.set + ' [Shipping Charge])', 'Sum(' + S2.set + ' [Surcharge])', 'Sum(' + S2.set + ' [Shipping Revenue])', 'Sum(' + S2.set + ' [Parcel Count])'])]).then(function (res) {
       if (seq !== IT.seq) return;
-      IT.rows = res[0].rows; IT.total = res[0].total; IT.set = S2.set;
-      var k = res[1], inv = S2.inv;
+      IT.rows = res[0].rows; IT.total = res[0].total;
+      var k = res[2], inv = S2.inv;
       renderItems();
       var foot = '<tr><td colspan="5">' + int(k[0].qNum) + ' shipments' + (S2.filtered ? ' matching the filters' : '') + '</td><td class="num">' + int(k[4].qNum) + '</td><td></td><td class="num">' + gbp(k[1].qNum) + '</td><td class="num">' + gbp(k[2].qNum) + '</td><td class="num">' + gbp(k[3].qNum) + '</td></tr>';
       if (!S2.filtered) {
         var net = (k[3].qNum || 0) - inv.credits;
-        foot += (inv.credits ? '<tr><td colspan="9">Less claim credits</td><td class="num">-' + gbp(inv.credits) + '</td></tr>' : '') +
-          '<tr><td colspan="9">Net</td><td class="num">' + gbp(net) + '</td></tr>' +
-          '<tr><td colspan="9">VAT at 20%</td><td class="num">' + gbp(inv.gross - net) + '</td></tr>' +
-          '<tr><td colspan="9">Invoice total ' + esc(inv.ref) + '</td><td class="num">' + gbp(inv.gross) + '</td></tr>';
+        foot += (inv.credits ? '<tr><td colspan="9">Less claim credits</td><td class="num">-' + gbp(inv.credits) + '</td><td></td></tr>' : '') +
+          '<tr><td colspan="9">Net</td><td class="num">' + gbp(net) + '</td><td></td></tr>' +
+          '<tr><td colspan="9">VAT at 20%</td><td class="num">' + gbp(inv.gross - net) + '</td><td></td></tr>' +
+          '<tr><td colspan="9">Invoice total ' + esc(inv.ref) + '</td><td class="num">' + gbp(inv.gross) + '</td><td></td></tr>';
       }
       $('itemsFoot').innerHTML = foot;
     }).catch(function (e) { console.error(e); setText('itemNote', 'Could not load the itemised bill.'); });
   }
+  var IT_GROUP = {
+    service: { field: 'Service Code', label: function (g) { return svcName(g.text); }, sort: 'value' },
+    date: { field: 'Collection Date', label: function (g) { var d = qDate(g.num); return d ? DOW[d.getUTCDay()] + ' ' + dLong(d) : g.text; }, sort: 'value' },
+    to: { field: 'Destination City', label: function (g) { return g.text; }, sort: 'count' }
+  };
   function renderItems() {
-    $('items').innerHTML = IT.rows.map(itemRow).join('') || '<tr><td colspan="10" class="muted">No shipments match these filters.</td></tr>';
+    var html = '';
+    if (IT.groups) {
+      IT.groups.forEach(function (g, i) {
+        html += '<tr class="grp"><td colspan="11"><button class="grp-btn" type="button" data-itgrp="' + i + '" aria-expanded="' + !!g.open + '"><span><span class="caret">' + (g.open ? '▾' : '▸') + '</span>' + esc(g.label) + '</span><span class="count">' + int(g.count) + ' shipment' + (g.count === 1 ? '' : 's') + ' · charge ' + gbp(g.charge) + (g.sur ? ' · surcharge ' + gbp(g.sur) : '') + ' · <strong>' + gbp(g.total) + '</strong></span></button></td></tr>';
+        if (g.open) {
+          html += g.rows ? g.rows.map(function (r) { return itemRow(r, true); }).join('') : '<tr class="in-grp"><td colspan="11" class="muted">Loading…</td></tr>';
+          if (g.rows && g.rows.length < g.count) html += '<tr class="in-grp"><td colspan="11"><button class="link" type="button" data-itgrpmore="' + i + '">Show 50 more of ' + int(g.count - g.rows.length) + ' remaining</button></td></tr>';
+        }
+      });
+      $('items').innerHTML = html || '<tr><td colspan="11" class="muted">No shipments match these filters.</td></tr>';
+      setText('itemNote', IT.groups.length ? IT.groups.length + ' groups' + (IT.groups.length >= 200 ? ' (first 200 shown)' : '') + '. Open a group to see its shipments.' : '');
+      $('moreItems').hidden = true;
+      return;
+    }
+    $('items').innerHTML = IT.rows.map(function (r) { return itemRow(r, false); }).join('') || '<tr><td colspan="11" class="muted">No shipments match these filters.</td></tr>';
     setText('itemNote', IT.total ? 'Showing ' + IT.rows.length + ' of ' + int(IT.total) + ' shipments, in collection order.' : '');
     $('moreItems').hidden = IT.rows.length >= IT.total;
+  }
+  function loadItemGroups(set) {
+    var gb = IT_GROUP[$('itGrp').value];
+    if (!gb) { IT.groups = null; return Promise.resolve(); }
+    return cube([gb.field], ['Sum(' + set + ' [Shipment Counter])', 'Sum(' + set + ' [Shipping Charge])', 'Sum(' + set + ' [Surcharge])', 'Sum(' + set + ' [Shipping Revenue])'],
+      { rows: 200, suppressZero: true, sortExpr: gb.sort === 'count' ? 'Sum(' + set + ' [Shipment Counter])' : 'Max([' + gb.field + '])', sortDir: gb.sort === 'count' ? -1 : 1 }).then(function (r) {
+      IT.groups = r.rows.map(function (x) {
+        var g = { text: x[0].qText, num: x[0].qNum, field: gb.field, count: x[1].qNum || 0, charge: x[2].qNum || 0, sur: x[3].qNum || 0, total: x[4].qNum || 0, open: false, rows: null };
+        g.label = gb.label(g); return g;
+      });
+    });
+  }
+  function itemGroupSet(g) {
+    // Add the group's value to every element of the item set.
+    return IT.set.replace(/>(?= \+ <|}$)/g, ', [' + g.field + "]={'" + String(g.text).replace(/'/g, "''") + "'}>");
+  }
+  function toggleItemGroup(i) {
+    var g = IT.groups[i]; g.open = !g.open; renderItems();
+    if (g.open && !g.rows) itemQuery(itemGroupSet(g), 0, 50).then(function (r) { g.rows = r.rows; renderItems(); });
+  }
+  function moreItemGroup(i) {
+    var g = IT.groups[i];
+    itemQuery(itemGroupSet(g), g.rows.length, 50).then(function (r) { g.rows = g.rows.concat(r.rows); renderItems(); });
   }
   function moreItems() { itemQuery(IT.set, IT.rows.length, 50).then(function (r) { IT.rows = IT.rows.concat(r.rows); renderItems(); }); }
   function itemCsv() {
@@ -616,13 +710,111 @@
     a.click();
   }
 
+  // ---------- claims ----------
+  var CLAIM_STATUS = { OPEN: ['Open', 'info'], IN_REVIEW: ['In review', 'warn'], SETTLED: ['Settled', 'ok'], REJECTED: ['Rejected', 'bad'] };
+  var CLAIM_TYPE = { DAMAGED: 'Damaged', LOST: 'Lost', LATE: 'Late', MISDELIVERED: 'Misdelivered' };
+  var CG = {
+    type: { field: 'Claim Type', label: function (g) { return CLAIM_TYPE[g.text] || g.text; }, sort: 'count' },
+    status: { field: 'Claim Status', label: function (g) { return (CLAIM_STATUS[g.text] || [g.text])[0]; }, sort: 'count' },
+    month: { field: 'Claim Raised Month', label: function (g) { var d = qDate(g.num); return d ? MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear() : g.text; }, sort: 'value' }
+  };
+  var CL = { rows: [], total: 0, groups: null, set: '' };
+  function claimSet() {
+    var base = '[Claim Counter]={1}', st = $('cst').value;
+    if (st === 'open') base += ", [Claim Status]={'OPEN','IN_REVIEW'}";
+    else if (st !== 'all') base += ", [Claim Status]={'" + st + "'}";
+    if ($('cty').value) base += ", [Claim Type]={'" + $('cty').value + "'}";
+    var q = clean($('cq').value), mods = [];
+    if (q) ['Claim Number', 'Tracking Number'].forEach(function (f) { mods.push('<' + base + ', [' + f + ']={"*' + q + '*"}>'); });
+    else mods.push('<' + base + '>');
+    return '{' + mods.join(' + ') + '}';
+  }
+  function claimQuery(set, top, rows) {
+    return cube(['Claim Number'], ['Sum(' + set + ' [Claim Counter])', 'Num(Max(' + set + ' [Claim Raised At]))', 'Only(' + set + ' [Claim Type])', 'Only(' + set + ' [Tracking Number])',
+      'Only(' + set + ' [Claim Status])', 'Sum(' + set + ' [Claimed Value])', 'Sum(' + set + ' [Settled Value])', 'Only(' + set + ' [Rejection Reason])',
+      'Only(' + set + ' [Credited On Invoice])', 'Max(' + set + ' [Claim Resolution Days])'],
+      { rows: rows, top: top, suppressZero: true, sortExpr: 'Max(' + set + ' [Claim Raised At])' }).then(function (r) {
+      return { total: r.total, rows: r.rows.map(function (x) {
+        var t = function (c) { return c.qText && c.qText !== '-' ? c.qText : ''; };
+        return { no: x[0].qText, raised: qDate(x[2].qNum), type: x[3].qText, ref: t(x[4]), status: x[5].qText, claimed: x[6].qNum || 0, settled: x[7].qNum || 0, reason: t(x[8]), inv: t(x[9]), days: x[10].qNum };
+      }) };
+    });
+  }
+  function claimRow(c, inGroup) {
+    var st = CLAIM_STATUS[c.status] || [c.status, ''];
+    var outcome = c.status === 'SETTLED' ? 'Settled in ' + (isNaN(c.days) ? '?' : Math.round(c.days)) + ' days' + (c.inv ? ', credited on ' + c.inv : ', credit due on next invoice')
+      : c.status === 'REJECTED' ? (c.reason || 'Rejected') : (c.status === 'IN_REVIEW' ? 'Being assessed' : 'Awaiting review');
+    return '<tr' + (inGroup ? ' class="in-grp"' : '') + '><td class="mono">' + esc(c.no) + '</td><td>' + esc(dShort(c.raised)) + '</td><td>' + esc(CLAIM_TYPE[c.type] || c.type) + '</td><td>' +
+      (c.ref ? '<button class="link mono" type="button" data-pop="' + esc(c.ref) + '" title="Show parcel history">' + esc(c.ref) + '</button>' : '') + '</td><td><span class="chip ' + st[1] + '">' + esc(st[0]) + '</span></td><td class="num">' + gbp(c.claimed) +
+      '</td><td class="num">' + (c.settled ? gbp(c.settled) : '') + '</td><td class="small ' + (c.status === 'REJECTED' ? 'bad' : 'muted') + '">' + esc(outcome) + '</td></tr>';
+  }
+  function renderClaims() {
+    var html = '';
+    if (CL.groups) {
+      CL.groups.forEach(function (g, i) {
+        html += '<tr class="grp"><td colspan="8"><button class="grp-btn" type="button" data-cgrp="' + i + '" aria-expanded="' + !!g.open + '"><span><span class="caret">' + (g.open ? '▾' : '▸') + '</span>' + esc(g.label) + '</span><span class="count">' + int(g.count) + ' claim' + (g.count === 1 ? '' : 's') + ' · claimed ' + gbp(g.claimed) + ' · settled ' + gbp(g.settled) + '</span></button></td></tr>';
+        if (g.open) {
+          html += g.rows ? g.rows.map(function (c) { return claimRow(c, true); }).join('') : '<tr class="in-grp"><td colspan="8" class="muted">Loading…</td></tr>';
+          if (g.rows && g.rows.length < g.count) html += '<tr class="in-grp"><td colspan="8"><button class="link" type="button" data-cgrpmore="' + i + '">Show 25 more of ' + int(g.count - g.rows.length) + ' remaining</button></td></tr>';
+        }
+      });
+      $('claims').innerHTML = html || '<tr><td colspan="8" class="muted">No claims match these filters.</td></tr>';
+      setText('claimNote', CL.groups.length ? int(CL.total) + ' claims in ' + CL.groups.length + ' groups. Open a group to see its claims.' : '');
+      $('moreClaims').hidden = true;
+      return;
+    }
+    $('claims').innerHTML = CL.rows.map(function (c) { return claimRow(c, false); }).join('') || '<tr><td colspan="8" class="muted">No claims match these filters.</td></tr>';
+    setText('claimNote', CL.total ? 'Showing ' + CL.rows.length + ' of ' + int(CL.total) + ' claims.' : '');
+    $('moreClaims').hidden = CL.rows.length >= CL.total;
+  }
+  function searchClaims() {
+    var set = claimSet(), gb = CG[$('cgrp').value];
+    CL.set = set;
+    setText('claimNote', 'Searching…');
+    if (!gb) { CL.groups = null; return claimQuery(set, 0, 25).then(function (r) { CL.rows = r.rows; CL.total = r.total; renderClaims(); }); }
+    return Promise.all([
+      cube([gb.field], ['Sum(' + set + ' [Claim Counter])', 'Sum(' + set + ' [Claimed Value])', 'Sum(' + set + ' [Settled Value])'],
+        { rows: 60, suppressZero: true, sortExpr: gb.sort === 'count' ? 'Sum(' + set + ' [Claim Counter])' : 'Max([' + gb.field + '])' }),
+      kpis(['Sum(' + set + ' [Claim Counter])'])
+    ]).then(function (res) {
+      CL.total = res[1][0] ? res[1][0].qNum || 0 : 0;
+      CL.groups = res[0].rows.map(function (x) { var g = { text: x[0].qText, num: x[0].qNum, field: gb.field, count: x[1].qNum || 0, claimed: x[2].qNum || 0, settled: x[3].qNum || 0, open: false, rows: null }; g.label = gb.label(g); return g; });
+      renderClaims();
+    });
+  }
+  function claimGroupSet(g) { return CL.set.replace(/>(?= \+ <|}$)/g, ', [' + g.field + "]={'" + String(g.text).replace(/'/g, "''") + "'}>"); }
+  function toggleClaimGroup(i) {
+    var g = CL.groups[i]; g.open = !g.open; renderClaims();
+    if (g.open && !g.rows) claimQuery(claimGroupSet(g), 0, 25).then(function (r) { g.rows = r.rows; renderClaims(); });
+  }
+  function moreClaimGroup(i) { var g = CL.groups[i]; claimQuery(claimGroupSet(g), g.rows.length, 25).then(function (r) { g.rows = g.rows.concat(r.rows); renderClaims(); }); }
+  function moreClaims() { claimQuery(CL.set, CL.rows.length, 25).then(function (r) { CL.rows = CL.rows.concat(r.rows); renderClaims(); }); }
+  function loadClaims() {
+    var p1 = kpis([{ lib: M.openClaims }, { lib: M.claims }, { lib: M.claimedValue }, "Sum({<[Claim Status]={'SETTLED'}>} [Settled Value])",
+      "Sum({<[Claim Status]={'SETTLED'}>} [Claim Counter]) / Sum({<[Claim Status]={'SETTLED','REJECTED'}>} [Claim Counter])", { lib: M.claimResolutionDays },
+      { lib: M.claimsPer1000 }, "Sum({<[Claim Status]={'IN_REVIEW'}>} [Claim Counter])", { lib: M.claimCredits }]).then(function (k) {
+      $('claimTiles').innerHTML =
+        tile('Open claims', int(k[0].qNum), int(k[7].qNum) + ' being assessed', k[0].qNum ? 'warn' : 'good', 'claims:open', 'See open claims') +
+        tile('Claims raised', int(k[1].qNum), (isNaN(k[6].qNum) ? '' : k[6].qNum.toFixed(1) + ' per 1,000 shipments'), '', 'claims:all', 'See all claims') +
+        tile('Claimed value', gbp(k[2].qNum || 0), gbp(k[3].qNum || 0) + ' settled', '', 'claims:SETTLED', 'See settled claims') +
+        tile('Settlement rate', pct(k[4].qNum, 0), isNaN(k[5].qNum) ? '' : 'Resolved in ' + k[5].qNum.toFixed(1) + ' days on average', '', 'claims:REJECTED', 'See rejected claims');
+      $('claimFacts').innerHTML = '<dt>Credited on invoices</dt><dd>' + gbp(k[8].qNum || 0) + '</dd><dt>Average time to resolve</dt><dd>' + (isNaN(k[5].qNum) ? '-' : k[5].qNum.toFixed(1) + ' days') + '</dd>';
+    });
+    $('cq').value = ''; $('cst').value = 'all'; $('cty').value = ''; $('cgrp').value = '';
+    return Promise.all([p1, searchClaims()]);
+  }
+
   // ---------- KPI links ----------
   function focusCard(id) {
     var el = $(id); if (!el) return;
+    reveal(el);
     el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
   }
-  function goView(v) { if (view !== v) { view = v; renderTabs(); } }
+  function goView(v) {
+    var seg = SEG[current.seg] || SEG.SMB;
+    if (view !== v && seg.tabs.some(function (t) { return t[0] === v; })) { view = v; renderTabs(); }
+  }
   function doAct(act) {
     var parts = act.split(':'), kind = parts[0], arg = parts.slice(1).join(':');
     var trackView = current.seg === 'SMB' ? 'home' : 'track';
@@ -633,14 +825,19 @@
       if (arg === 'problem') { $('st').value = 'problem'; $('grp').value = 'status'; }
       if (arg === 'bydate') $('grp').value = 'date';
       clearHistory(); search(); focusCard('trackCard');
+    } else if (kind === 'claims') {
+      goView('claims');
+      $('cq').value = ''; $('cty').value = ''; $('cgrp').value = '';
+      $('cst').value = arg === 'open' || arg === 'SETTLED' || arg === 'REJECTED' ? arg : 'all';
+      searchClaims(); focusCard('claimsCard');
     } else if (kind === 'goto') {
-      goView('home'); focusCard(arg);
+      focusCard(arg);
     } else if (kind === 'bill') {
       goView('billing');
       if (arg === 'unpaid') { $('bp').value = '12'; $('tt').value = 'open'; $('bq').value = ''; $('lt').value = 'all'; renderLedger(); focusCard('ledgerCard'); }
       else if (arg === 'credits') { $('bp').value = '12'; $('tt').value = 'all'; $('bq').value = ''; $('lt').value = 'CREDIT'; renderLedger(); focusCard('breakdownCard'); }
       else if (arg === 'breakdown') { focusCard('breakdownCard'); }
-      else if (arg.indexOf('item:') === 0) { $('itInv').value = arg.slice(5); $('itQ').value = ''; $('itSvc').value = ''; $('itSur').value = ''; loadItems(); focusCard('itemCard'); }
+      else if (arg.indexOf('item:') === 0) { $('itInv').value = arg.slice(5); $('itQ').value = ''; $('itSvc').value = ''; $('itSur').value = ''; $('itGrp').value = ''; loadItems(); focusCard('itemCard'); }
     }
   }
 
@@ -653,8 +850,15 @@
 
   // ---------- events ----------
   document.addEventListener('click', function (e) {
-    var t = e.target.closest('[data-tab],[data-hist],[data-goto],[data-grp],[data-grpmore],[data-lines],[data-act]');
+    var t = e.target.closest('[data-tab],[data-hist],[data-goto],[data-grp],[data-grpmore],[data-lines],[data-act],[data-pop],[data-cgrp],[data-cgrpmore],[data-itgrp],[data-itgrpmore],[data-close],[data-sub-go]');
     if (!t) return;
+    if (t.hasAttribute('data-sub-go')) { goSub(t.getAttribute('data-sub-go')); window.scrollTo(0, 0); return; }
+    if (t.hasAttribute('data-pop')) { popHistory(t.getAttribute('data-pop')); return; }
+    if (t.hasAttribute('data-cgrp')) { toggleClaimGroup(+t.getAttribute('data-cgrp')); return; }
+    if (t.hasAttribute('data-cgrpmore')) { moreClaimGroup(+t.getAttribute('data-cgrpmore')); return; }
+    if (t.hasAttribute('data-itgrp')) { toggleItemGroup(+t.getAttribute('data-itgrp')); return; }
+    if (t.hasAttribute('data-itgrpmore')) { moreItemGroup(+t.getAttribute('data-itgrpmore')); return; }
+    if (t.hasAttribute('data-close')) { var d = $('histDialog'); if (d.close) d.close(); else d.removeAttribute('open'); return; }
     if (t.hasAttribute('data-act')) { doAct(t.getAttribute('data-act')); return; }
     if (t.hasAttribute('data-grp')) { toggleGroup(+t.getAttribute('data-grp')); return; }
     if (t.hasAttribute('data-grpmore')) { moreInGroup(+t.getAttribute('data-grpmore')); return; }
@@ -663,7 +867,7 @@
     if (t.hasAttribute('data-hist')) {
       var ref = t.getAttribute('data-hist');
       showHistory(ref);
-      if (!$('trackCard').classList.contains('on')) { view = current.seg === 'SMB' ? 'home' : 'track'; renderTabs(); }
+      reveal($('trackCard'));
       $('trackCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   });
@@ -680,6 +884,11 @@
   $('itInv').addEventListener('change', loadItems);
   $('itSvc').addEventListener('change', loadItems);
   $('itSur').addEventListener('change', loadItems);
+  $('itGrp').addEventListener('change', loadItems);
+  $('claimForm').addEventListener('submit', function (e) { e.preventDefault(); searchClaims(); });
+  ['cst', 'cty', 'cgrp'].forEach(function (id) { $(id).addEventListener('change', searchClaims); });
+  $('moreClaims').addEventListener('click', moreClaims);
+  $('histDialog').addEventListener('click', function (e) { if (e.target === this && this.close) this.close(); });
   var itTimer; $('itQ').addEventListener('input', function () { clearTimeout(itTimer); itTimer = setTimeout(loadItems, 350); });
   $('moreItems').addEventListener('click', moreItems);
   $('itemCsv').addEventListener('click', itemCsv);

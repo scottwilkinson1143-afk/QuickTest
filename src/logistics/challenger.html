@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer Portal (challenger)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="config.js"></script>
+<script>
+  // Challenger layout: fewer things per screen. Each main group has sub-options in the side menu.
+  // Data feeds (integration customers) is left out for now.
+  window.PORTAL_LAYOUT = {
+    smb: [['overview', 'Overview'], ['parcels', 'Parcels'], ['claims', 'Claims'], ['billing', 'Account & billing']],
+    ent: [['overview', 'Performance'], ['parcels', 'Parcels'], ['claims', 'Claims'], ['billing', 'Account & billing']],
+    int: [['parcels', 'Parcels'], ['claims', 'Claims'], ['billing', 'Account & billing']]
+  };
+</script>
+<script>
+  // Load qlik-embed with settings from config.js (OAuth2 single-page app client).
+  (function () {
+    var c = window.PORTAL_CONFIG, s = document.createElement('script');
+    s.crossOrigin = 'anonymous';
+    s.type = 'application/javascript';
+    s.src = 'https://cdn.jsdelivr.net/npm/@qlik/embed-web-components@1/dist/index.min.js';
+    s.setAttribute('data-host', c.host);
+    s.setAttribute('data-client-id', c.clientId);
+    s.setAttribute('data-redirect-uri', c.redirectUri);
+    s.setAttribute('data-access-token-storage', 'session');
+    s.setAttribute('data-auth-type', 'Oauth2');
+    s.setAttribute('data-auto-redirect', 'true');
+    document.head.appendChild(s);
+  })();
+</script>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#10cfc9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg>
+      <span>[Carrier] Customer Portal</span>
+    </div>
+    <div class="picker">
+      <label for="customer">Customer ID</label>
+      <select id="customer" disabled><option>Connecting to Qlik…</option></select>
+      <span id="segPill" class="pill" hidden></span>
+    </div>
+    <div class="who"><div id="userName" class="who-name"></div><div id="userRole"></div></div>
+  </div>
+</header>
+
+<main class="wrap main">
+  <div class="title-row">
+    <div>
+      <h1 id="custName">Loading…</h1>
+      <p id="custSub" class="muted"></p>
+    </div>
+    <p class="small muted" id="freshness"></p>
+  </div>
+
+  <nav class="tabs" id="tabs" aria-label="Portal sections"></nav>
+
+  <div class="shell">
+  <nav class="subnav" id="subnav" aria-label="Section options" hidden></nav>
+  <div class="shell-main">
+  <div id="status" class="notice" hidden></div>
+
+  <!-- Small business: Overview -->
+  <div class="view stack" data-views="smb-overview">
+    <div class="tiles" id="smbTiles"></div>
+    <div class="row">
+      <section class="card f1" id="attentionCard">
+        <div class="card-head"><h2>Parcels that need your attention</h2><button class="link" type="button" data-act="search:problem">Search all problems</button></div>
+        <div class="scroll-x"><table class="t"><thead><tr><th>Tracking no.</th><th>To</th><th>Status</th><th>What happens next</th></tr></thead><tbody id="attention"></tbody></table></div>
+      </section>
+    </div>
+    <div class="row">
+      <section class="card f3">
+        <div class="card-head"><h2>Recent invoices</h2><button class="link" type="button" data-goto="billing">See account &amp; billing</button></div>
+        <div class="scroll-x"><table class="t"><thead><tr><th>Invoice</th><th>Period</th><th class="num">Amount</th><th>Due</th><th>Status</th></tr></thead><tbody id="smbInvoices"></tbody></table></div>
+      </section>
+      <section class="card f2 stack-s">
+        <h2>Claims</h2>
+        <p id="smbClaims" class="muted"></p>
+        <div class="btns"><button class="btn" type="button">Raise a claim</button><button class="btn ghost" type="button" data-act="claims:all">View claims</button></div>
+        <div class="upsell"><strong>Shipping more?</strong> See delivery performance by region and service with Analytics Plus.</div>
+      </section>
+    </div>
+  </div>
+
+  <!-- Enterprise analytics: Performance -->
+  <div class="view stack" data-views="ent-overview" data-sub="summary" data-sublabel="Summary">
+    <div class="tiles" id="entTiles"></div>
+    <section class="card" id="entWeekly">
+      <div class="card-head"><h2>On-time % by week vs SLA</h2></div>
+      <div class="chart tall"><div class="qe" data-obj="onTimeWeekly"></div></div>
+    </section>
+  </div>
+  <section class="card view" data-views="ent-overview" data-sub="regions" data-sublabel="By delivery region" id="entRegion">
+    <div class="card-head"><h2>On-time % by delivery region</h2></div>
+    <div class="chart tall"><div class="qe" data-obj="onTimeRegion"></div></div>
+  </section>
+  <section class="card view" data-views="ent-overview" data-sub="sites" data-sublabel="By collection site">
+    <div class="card-head"><h2>Performance by collection site</h2></div>
+    <div class="chart tall"><div class="qe" data-obj="siteTable"></div></div>
+  </section>
+
+  <!-- Parcels (all segments) -->
+  <section class="card view" data-views="smb-parcels ent-parcels int-parcels" data-sub="track" data-sublabel="Track parcels" id="trackCard">
+    <div class="card-head">
+      <h2>Track parcels</h2>
+      <span class="small muted">Search by tracking number, your reference, town or postcode, then pick a parcel to see its journey</span>
+    </div>
+    <form id="searchForm" class="search-form">
+      <div class="field grow">
+        <label for="q">Tracking no., reference, town or postcode</label>
+        <input id="q" autocomplete="off" placeholder="e.g. LD26111701 or Leeds">
+      </div>
+      <div class="field">
+        <label for="st">Status</label>
+        <select id="st">
+          <option value="all">All parcels</option>
+          <option value="transit">On the way</option>
+          <option value="delivered">Delivered</option>
+          <option value="problem">Problems only</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="grp">Group by</label>
+        <select id="grp">
+          <option value="">No grouping</option>
+          <option value="to">To (town)</option>
+          <option value="service">Service</option>
+          <option value="date">Collection date</option>
+          <option value="status">Status</option>
+        </select>
+      </div>
+      <button class="btn" type="submit">Search</button>
+      <button class="btn ghost" type="button" id="clearSearch">Clear</button>
+    </form>
+    <div class="split">
+      <div class="split-main scroll-x">
+        <table class="t">
+          <thead><tr><th>Tracking no.</th><th>To</th><th>Service</th><th>Booked</th><th>Status</th><th></th></tr></thead>
+          <tbody id="results"></tbody>
+        </table>
+        <div class="result-foot"><p class="small muted" id="resultNote"></p><button class="btn small" type="button" id="moreResults" hidden>Show 25 more</button></div>
+      </div>
+      <aside class="split-side history" id="history">
+        <p class="muted">Pick History on any parcel to see each scan from collection to delivery.</p>
+      </aside>
+    </div>
+  </section>
+  <section class="card view" data-views="smb-parcels" data-sub="performance" data-sublabel="Delivery performance">
+    <div class="card-head"><h2>On-time delivery by month</h2></div>
+    <div class="chart tall"><div class="qe" data-obj="onTimeMonthly"></div></div>
+  </section>
+  <div class="view row" data-views="ent-parcels" data-sub="alerts" data-sublabel="Alerts &amp; notes">
+    <section class="card f1 stack-s" id="entAlerts">
+      <h2>Recent alerts</h2>
+      <ul class="list" id="alerts"></ul>
+    </section>
+    <section class="card f1 stack-s">
+      <h2>Team notes</h2>
+      <p class="small muted">Private to your organisation</p>
+      <ul class="list" id="notes"></ul>
+    </section>
+  </div>
+
+  <!-- Claims (all segments) -->
+  <div class="view stack" data-views="smb-claims ent-claims int-claims" data-sub="summary" data-sublabel="Summary">
+    <div class="tiles" id="claimTiles"></div>
+    <div class="row">
+      <section class="card f2">
+        <div class="card-head"><h2>Claims raised by month</h2></div>
+        <div class="chart"><div class="qe" data-obj="claimsByMonth"></div></div>
+      </section>
+      <section class="card f1 stack-s">
+        <h2>Raise a claim</h2>
+        <p class="muted">Claims for loss, damage, late or misdelivered parcels can be raised up to 28 days after the expected delivery date.</p>
+        <div class="btns"><button class="btn" type="button">Raise a claim</button></div>
+        <dl class="facts" id="claimFacts"></dl>
+      </section>
+    </div>
+  </div>
+    <section class="card view" data-views="smb-claims ent-claims int-claims" data-sub="list" data-sublabel="Claims list" id="claimsCard">
+      <div class="card-head"><div><h2>Your claims</h2><p class="small muted">Last 12 months, newest first</p></div></div>
+      <form class="search-form" id="claimForm">
+        <div class="field grow">
+          <label for="cq">Claim or tracking number</label>
+          <input id="cq" autocomplete="off" placeholder="e.g. CLM26 or LD2611">
+        </div>
+        <div class="field">
+          <label for="cst">Status</label>
+          <select id="cst"><option value="all">All claims</option><option value="open">Open or in review</option><option value="SETTLED">Settled</option><option value="REJECTED">Rejected</option></select>
+        </div>
+        <div class="field">
+          <label for="cty">Type</label>
+          <select id="cty"><option value="">All types</option><option value="DAMAGED">Damaged</option><option value="LOST">Lost</option><option value="LATE">Late</option><option value="MISDELIVERED">Misdelivered</option></select>
+        </div>
+        <div class="field">
+          <label for="cgrp">Group by</label>
+          <select id="cgrp"><option value="">No grouping</option><option value="type">Type</option><option value="status">Status</option><option value="month">Month raised</option></select>
+        </div>
+        <button class="btn" type="submit">Search</button>
+      </form>
+      <div class="scroll-x">
+        <table class="t"><thead><tr><th>Claim</th><th>Raised</th><th>Type</th><th>Parcel</th><th>Status</th><th class="num">Claimed</th><th class="num">Settled</th><th>Outcome</th></tr></thead><tbody id="claims"></tbody></table>
+      </div>
+      <div class="result-foot"><p class="small muted" id="claimNote"></p><button class="btn small" type="button" id="moreClaims" hidden>Show 25 more</button></div>
+    </section>
+
+  <!-- Account & billing (all segments) -->
+  <div class="view stack" data-views="smb-billing ent-billing int-billing" data-sub="summary" data-sublabel="Summary">
+    <div class="tiles" id="billTiles"></div>
+    <div class="row">
+      <section class="card f2">
+        <div class="card-head"><h2>Invoiced by month</h2></div>
+        <div class="chart"><div class="qe" data-obj="invoicedByMonth"></div></div>
+      </section>
+      <section class="card f1 stack-s">
+        <h2>Payment</h2>
+        <dl class="facts" id="payFacts"></dl>
+        <div class="btns"><button class="btn" type="button" id="payBtn">Pay balance</button><button class="btn ghost" type="button" id="downloadCsv">Download statement</button></div>
+      </section>
+    </div>
+  </div>
+    <section class="card view" data-views="smb-billing ent-billing int-billing" data-sub="statement" data-sublabel="Statement" id="ledgerCard">
+      <div class="card-head">
+        <div><h2>Statement</h2><p class="small muted" id="ledgerSub"></p></div>
+      </div>
+      <div class="search-form">
+        <div class="field">
+          <label for="bp">Period</label>
+          <select id="bp"><option value="12">Last 12 months</option></select>
+        </div>
+        <div class="field grow">
+          <label for="bq">Search</label>
+          <input id="bq" autocomplete="off" placeholder="Invoice number or description">
+        </div>
+        <div class="field">
+          <label for="tt">Show</label>
+          <select id="tt">
+            <option value="all">All transactions</option>
+            <option value="Invoice">Invoices</option>
+            <option value="Payment">Payments</option>
+            <option value="open">Unpaid invoices</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="lt">Line types</label>
+          <select id="lt">
+            <option value="all">All lines</option>
+            <option value="SERVICE">Delivery charges</option>
+            <option value="SURCHARGE">Surcharges</option>
+            <option value="CREDIT">Claim credits</option>
+          </select>
+        </div>
+      </div>
+      <p class="small muted">Select Lines on any invoice to see what it was made up of.</p>
+      <div class="scroll-x">
+        <table class="t ledger"><thead><tr><th>Date</th><th>Type</th><th>Reference</th><th>Details</th><th class="num">Charged</th><th class="num">Paid</th><th class="num">Balance</th><th></th></tr></thead><tbody id="ledger"></tbody></table>
+      </div>
+      <p class="small muted" id="ledgerNote"></p>
+    </section>
+    <section class="card view" data-views="smb-billing ent-billing int-billing" data-sub="charges" data-sublabel="Charges breakdown" id="breakdownCard">
+      <div class="card-head">
+        <div><h2>Charges breakdown</h2><p class="small muted" id="breakdownSub">What you were charged for in the selected period</p></div>
+      </div>
+      <div class="scroll-x">
+        <table class="t"><thead><tr><th>Charge</th><th>Type</th><th class="num">Invoices</th><th class="num">Quantity</th><th class="num">Average price</th><th class="num">Net amount</th></tr></thead><tbody id="breakdown"></tbody><tfoot id="breakdownFoot"></tfoot></table>
+      </div>
+    </section>
+    <section class="card view" data-views="smb-billing ent-billing int-billing" data-sub="itemised" data-sublabel="Itemised bill" id="itemCard">
+      <div class="card-head">
+        <div><h2>Itemised bill</h2><p class="small muted">Every shipment charged on an invoice</p></div>
+        <button class="btn ghost" type="button" id="itemCsv">Download itemised bill</button>
+      </div>
+      <div class="search-form">
+        <div class="field">
+          <label for="itInv">Invoice</label>
+          <select id="itInv"></select>
+        </div>
+        <div class="field">
+          <label for="itSvc">Service</label>
+          <select id="itSvc">
+            <option value="">All services</option>
+            <option value="PRE_NOON">Next day pre-noon</option>
+            <option value="NEXT_DAY">Next day</option>
+            <option value="TWO_DAY">Two day</option>
+            <option value="ECONOMY">Economy</option>
+            <option value="INTL_EU">International EU</option>
+          </select>
+        </div>
+        <div class="field grow">
+          <label for="itQ">Search</label>
+          <input id="itQ" autocomplete="off" placeholder="Tracking number, your reference, town or postcode">
+        </div>
+        <div class="field">
+          <label for="itSur">Show</label>
+          <select id="itSur"><option value="">All shipments</option><option value="sur">With surcharges only</option></select>
+        </div>
+        <div class="field">
+          <label for="itGrp">Group by</label>
+          <select id="itGrp"><option value="">No grouping</option><option value="service">Service</option><option value="date">Collected</option><option value="to">To (town)</option></select>
+        </div>
+      </div>
+      <div class="scroll-x">
+        <table class="t"><thead><tr><th>Collected</th><th>Tracking no.</th><th>Your ref</th><th>Service</th><th>To</th><th class="num">Parcels</th><th class="num">Weight</th><th class="num">Charge</th><th class="num">Surcharge</th><th class="num">Total</th><th></th></tr></thead><tbody id="items"></tbody><tfoot id="itemsFoot"></tfoot></table>
+      </div>
+      <div class="result-foot"><p class="small muted" id="itemNote"></p><button class="btn small" type="button" id="moreItems" hidden>Show 50 more</button></div>
+    </section>
+  </div>
+  </div>
+
+  <footer class="foot small muted">
+    <span>Analytics powered by Qlik Cloud · <a href="index.html">Switch to the current layout</a></span>
+    <span>Demo: the customer is selected and locked in Qlik. Section Access will enforce this for real.</span>
+  </footer>
+</main>
+
+<dialog id="histDialog" class="dialog" aria-labelledby="histTitle">
+  <div class="dialog-head"><span class="small muted">Parcel history</span><button class="btn small" type="button" data-close>Close</button></div>
+  <div id="histBody" class="history"></div>
+</dialog>
+
+<!-- Hidden anchor that gives the page its Qlik engine session -->
+<div class="anchor" aria-hidden="true"><div class="qe" id="anchorSlot" data-obj="invoicedByMonth"></div></div>
+
+<script src="app.js"></script>
+</body>
+</html>
