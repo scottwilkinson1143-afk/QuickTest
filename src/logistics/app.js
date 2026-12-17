@@ -40,11 +40,19 @@
     if (opts.sortExpr) {
       def.qHyperCubeDef.qDimensions[0].qDef.qSortCriterias = [{ qSortByExpression: opts.sortDir || -1, qExpression: { qv: opts.sortExpr } }];
     }
+    // Pages after the first are fetched explicitly with getHyperCubeData, because the engine
+    // does not reliably honour qTop in qInitialDataFetch.
+    var top = opts.top || 0, fetch = def.qHyperCubeDef.qInitialDataFetch[0];
+    if (top) def.qHyperCubeDef.qInitialDataFetch = [];
     return doc.createSessionObject(def).then(function (obj) {
       return obj.getLayout().then(function (layout) {
+        var pageP = top ? obj.getHyperCubeData('/qHyperCubeDef', [fetch]) : Promise.resolve(layout.qHyperCube.qDataPages);
+        return pageP.then(function (pages) { return { layout: layout, pages: pages }; });
+      }).then(function (res) {
+        var layout = res.layout;
         var id = layout.qInfo.qId;
         doc.destroySessionObject(id).catch(function () {});
-        var page = layout.qHyperCube.qDataPages[0];
+        var page = res.pages && res.pages[0];
         var rows = (page ? page.qMatrix : []).map(function (row) {
           return row.map(function (c) { return { qText: c.qText, qNum: typeof c.qNum === 'number' ? c.qNum : NaN }; });
         });
@@ -419,7 +427,10 @@
     shipments(Object.assign({ rows: 25, top: g.rows.length, extra: groupExtra(g) }, S.params)).then(function (r) { g.rows = g.rows.concat(r.rows); renderResults(); });
   }
   function moreResults() {
-    shipments(Object.assign({ rows: 25, top: S.list.length }, S.params)).then(function (r) { S.list = S.list.concat(r.rows); renderResults(); });
+    $('moreResults').disabled = true;
+    shipments(Object.assign({ rows: 25, top: S.list.length }, S.params)).then(function (r) { S.list = S.list.concat(r.rows); renderResults(); })
+      .catch(function (e) { $('resultNote').textContent = 'Could not load more parcels.'; console.error(e); })
+      .then(function () { $('moreResults').disabled = false; });
   }
   function clearHistory() { picked = null; $('history').innerHTML = '<p class="muted">Pick History on any parcel to see each scan from collection to delivery.</p>'; }
   function showHistory(ref, target) {
