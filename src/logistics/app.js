@@ -14,7 +14,7 @@
   function dShort(d) { return d ? d.getUTCDate() + ' ' + MON[d.getUTCMonth()] : ''; }
   function dLong(d) { return d ? d.getUTCDate() + ' ' + MON[d.getUTCMonth()] + ' ' + d.getUTCFullYear() : ''; }
   function dTime(d) { if (!d) return ''; var h = d.getUTCHours(), m = d.getUTCMinutes(); return DOW[d.getUTCDay()] + ' ' + dShort(d) + ', ' + (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m; }
-  function gbp(v) { if (isNaN(v)) v = 0; return (v < 0 ? '-' : '') + '£' + Math.abs(v || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function gbp(v) { if (isNaN(v)) v = 0; v = Math.round(v * 100) / 100; if (v === 0) v = 0; return (v < 0 ? '-' : '') + '£' + Math.abs(v || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
   function pct(v, dp) { return (v == null || isNaN(v)) ? '-' : (v * 100).toFixed(dp == null ? 1 : dp) + '%'; }
   function int(v) { return (v == null || isNaN(v)) ? '-' : Math.round(v).toLocaleString('en-GB'); }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -567,7 +567,7 @@
       var isInv = t.type === 'Invoice';
       var main = '<tr><td>' + esc(dLong(t.d)) + '</td><td><span class="chip ' + (t.type === 'Payment' ? 'ok' : 'info') + '">' + t.type + '</span></td><td class="mono">' + esc(t.ref) + '</td><td><div>' + esc(t.desc) + '</div>' +
         (t.sub ? '<div class="sub' + (t.subBad ? ' bad' : '') + '">' + esc(t.sub) + '</div>' : '') + '</td><td class="num">' + (t.amt > 0 ? gbp(t.amt) : '') + '</td><td class="num good">' + (t.amt < 0 ? gbp(-t.amt) : '') + '</td><td class="num"><strong>' + gbp(t.bal) + '</strong></td>' +
-        '<td style="white-space:nowrap">' + (isInv ? '<button class="btn small" type="button" data-lines="' + esc(t.ref) + '" aria-expanded="' + !!openLines[t.ref] + '">' + (openLines[t.ref] ? 'Hide' : 'Lines') + '</button> <button class="btn small" type="button" data-act="bill:item:' + esc(t.ref) + '">Itemise</button>' : '') + '</td></tr>';
+        '<td class="acts">' + (isInv ? '<button class="btn small" type="button" data-lines="' + esc(t.ref) + '" aria-expanded="' + !!openLines[t.ref] + '">' + (openLines[t.ref] ? 'Hide lines' : 'Lines') + '</button><button class="btn small" type="button" data-act="bill:item:' + esc(t.ref) + '">Itemise</button>' : '') + '</td></tr>';
       if (isInv && openLines[t.ref]) main += '<tr class="lines"><td colspan="8">' + linesTable(t.ref) + '</td></tr>';
       return main;
     }).join('') || '<tr><td colspan="8" class="muted">No transactions match these filters.</td></tr>';

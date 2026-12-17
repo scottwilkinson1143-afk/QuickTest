@@ -148,13 +148,14 @@ button.tile .go { font-size: 12px; font-weight: 600; color: var(--deep-blue); ma
 .subnav button[aria-current="true"] { border-left-color: var(--green); background: var(--mist); color: var(--midnight); font-weight: 600; }
 .view.on.sub-off { display: none; }
 .view.row.on { flex-direction: row; }
-@media (max-width: 860px) {
+/* Below 1200px the side menu becomes a row of sub-tabs, so tables get the full width */
+@media (max-width: 1199px) {
   .has-subs .shell { grid-template-columns: 1fr; gap: 12px; }
   .subnav { position: static; flex-direction: row; overflow-x: auto; padding: 4px; }
   .subnav button { white-space: nowrap; border-left: none; border-bottom: 3px solid transparent; border-radius: 6px 6px 0 0; }
   .subnav button[aria-current="true"] { border-bottom-color: var(--green); }
-  .view.row.on { flex-direction: column; }
 }
+@media (max-width: 860px) { .view.row.on { flex-direction: column; } }
 
 /* Track parcels: keep the table readable beside the history panel */
 #results td:nth-child(4) { white-space: nowrap; }
@@ -166,3 +167,10 @@ button.tile .go { font-size: 12px; font-weight: 600; color: var(--deep-blue); ma
 .t td.num, .t th.num, .t .mono, .t .nw, .t td .btn, .t td .chip { white-space: nowrap; }
 .view:not(.on), .view.on.sub-off { display: none !important; }
 #claims td:nth-child(2), #ledger > tr > td:first-child, #items td:first-child { white-space: nowrap; }
+
+/* Anything with the hidden attribute stays hidden, even if a class sets display */
+[hidden] { display: none !important; }
+/* Statement: Lines and Itemise stacked in one narrow column */
+.t td.acts { width: 1%; white-space: nowrap; }
+.t td.acts .btn { display: flex; width: 100%; min-height: 30px; }
+.t td.acts .btn + .btn { margin-top: 6px; }
