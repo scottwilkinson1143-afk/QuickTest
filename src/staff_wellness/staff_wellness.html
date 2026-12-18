@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="qlik-wellbeing.css?v=9">
+  <link rel="stylesheet" href="qlik-wellbeing.css?v=10">
   <script src="wellbeing-roles.js?v=1"></script>
 
   <script>
@@ -402,7 +402,7 @@
       $("viewerTitle").textContent = s.title;
       document.querySelectorAll("[data-vsheet]").forEach(b => b.setAttribute("aria-selected", b.dataset.vsheet === key));
       $("viewerExt").href = sheetUrl(s.id, sel && !ANON ? sel : null);
-      $("viewerExt").textContent = ANON ? "Open public app" : "New tab";
+      $("viewerExt").textContent = ANON ? "Public app" : "New tab";
       if (sel) {
         viewerSel = sel;
         $("viewerSel").hidden = false; $("viewerSel").textContent = `Filtered to ${sel.label}`;
@@ -411,24 +411,27 @@
           catch (e) { console.warn("Could not select", sel, e); }
         }
       }
-      Object.values(sheetEls).forEach(el => el.hidden = true);
-      if (!sheetEls[key]) {
+      // Full Qlik Sense client (classic/app): the app's own buttons and sheet navigation work inside it.
+      // One element is reused; changing sheet-id moves it to another sheet.
+      if (!sheetEls.app) {
         let el;
         if (LIVE) {
           el = document.createElement("qlik-embed");
-          el.setAttribute("ui", "analytics/sheet");
+          el.setAttribute("ui", "classic/app");
           el.setAttribute("app-id", cfg.appId);
-          el.setAttribute("object-id", s.id);
-          el.setAttribute("context___json", JSON.stringify({ theme: cfg.theme }));
+          el.setAttribute("sheet-id", s.id);
         } else {
           el = document.createElement("div");
-          el.innerHTML = `<div class="q-placeholder"><span>Qlik sheet “${esc(s.title)}”<br><code>${esc(s.id)}</code><br>Shown here when connected</span></div>`;
         }
         el.className = "q-viewer__sheet";
         $("viewerBody").appendChild(el);
-        sheetEls[key] = el;
+        sheetEls.app = el;
       }
-      sheetEls[key].hidden = false;
+      if (LIVE) {
+        if (sheetEls.app.getAttribute("sheet-id") !== s.id) sheetEls.app.setAttribute("sheet-id", s.id);
+      } else {
+        sheetEls.app.innerHTML = `<div class="q-placeholder"><span>Qlik sheet “${esc(s.title)}” in the full Qlik Sense client<br><code>${esc(s.id)}</code><br>Shown here when connected – the sheet's own buttons and navigation work</span></div>`;
+      }
       requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
       $("viewerClose").focus();
     }
@@ -546,6 +549,19 @@
         const f = await this.doc.getField(SCOPE.field);
         await f.selectValues(SCOPE.values.map(v => ({ qText: v })), false, false);
         await f.lock();
+      },
+      // Look up the app's sheets and match them to the configured titles, so links use this app's real sheet IDs
+      async resolveSheets() {
+        try {
+          const list = await this.doc.createSessionObject({ qInfo: { qType: "wb-sheets" },
+            qAppObjectListDef: { qType: "sheet", qData: { title: "/qMetaDef/title" } } });
+          const items = (await list.getLayout()).qAppObjectList.qItems;
+          Object.values(cfg.sheets).forEach(s => {
+            const hit = items.find(i => (i.qData.title || i.qMeta.title || "").trim().toLowerCase() === s.title.toLowerCase());
+            if (hit) s.id = hit.qInfo.qId; else console.warn("Sheet not found by title:", s.title);
+          });
+          await this.doc.destroySessionObject(list.id);
+        } catch (e) { console.warn("Could not read the sheet list; using configured sheet IDs", e); }
       },
       async clearStaffSelections() {
         for (const f of [cfg.staffField, "Staff Name", "Staff Member"]) {
@@ -886,7 +902,7 @@
       route();
       if (LIVE) {
         status("Connecting to Qlik Cloud…");
-        try { await Q.connect(); await Q.applyScope(); status(""); }
+        try { await Q.connect(); await Q.applyScope(); await Q.resolveSheets(); status(""); }
         catch (e) { console.error(e); status("Couldn't connect to Qlik Cloud. Check the OAuth client's allowed origin and redirect URI.", true); return; }
       } else {
         document.querySelectorAll(".q-slot").forEach(s => s.innerHTML =
