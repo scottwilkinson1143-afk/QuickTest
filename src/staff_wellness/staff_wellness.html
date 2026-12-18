@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="qlik-wellbeing.css?v=12">
+  <link rel="stylesheet" href="qlik-wellbeing.css?v=14">
   <script src="wellbeing-roles.js?v=1"></script>
 
   <script>
@@ -290,6 +290,7 @@
     </div>
     <div class="q-viewer__body" id="viewerBody"></div>
   </div>
+  <button type="button" class="q-viewer__float-close" id="viewerFloatClose" aria-label="Close Qlik sheet">✕ Close</button>
 
   <footer class="q-footer">
     <div class="q-powered">
@@ -445,7 +446,7 @@
         sheetEls[key].hidden = false;
       }
       requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
-      $("viewerClose").focus();
+      $("viewerFloatClose").focus();
     }
     async function closeSheet() {
       $("sheetViewer").hidden = true; document.body.classList.remove("q-noscroll");
@@ -465,6 +466,7 @@
       label: $("pName").textContent || currentPerson } : null));
     document.querySelectorAll("[data-vsheet]").forEach(b => b.addEventListener("click", () => openSheet(b.dataset.vsheet)));
     $("viewerClose").addEventListener("click", closeSheet);
+    $("viewerFloatClose").addEventListener("click", closeSheet);
     document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheetViewer").hidden) closeSheet(); });
 
     /* ================================================================

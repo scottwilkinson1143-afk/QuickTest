@@ -404,3 +404,24 @@ body.q-noscroll { overflow: hidden; }
 .q-viewer__sheet { display: block; width: 100%; height: 100%; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); }
 .q-viewer__sheet[hidden] { display: none; }
 .q-viewer__sheet .q-placeholder { height: 100%; min-height: 0; border: 0; }
+
+/* ---------- Keep the embedded Qlik client inside the viewer --------------
+   The full Qlik client can position itself against the window. A transform plus
+   containment on the viewer body makes the body its frame, so it can't cover the bar. */
+.q-viewer__bar { position: relative; z-index: 3; }
+.q-viewer__body {
+  position: relative; z-index: 1; overflow: hidden;
+  transform: translateZ(0); contain: layout paint;
+}
+.q-viewer__sheet { position: relative; overflow: hidden; }
+/* Fallback Close that always stays above anything the embed draws */
+.q-viewer__float-close {
+  position: fixed; top: 12px; right: 16px; z-index: 2147483647;
+  display: none; align-items: center; gap: 6px;
+  font: 600 14px var(--font); padding: 8px 14px; border-radius: var(--radius); cursor: pointer;
+  background: var(--qlik-green); color: var(--qlik-white); border: 2px solid var(--qlik-white);
+  box-shadow: 0 2px 10px rgba(0,0,0,.25);
+}
+body.q-noscroll .q-viewer__float-close { display: inline-flex; }
+.q-viewer__actions { display: none; }   /* the always-on-top Close replaces the bar's own */
+.q-viewer__bar { padding-right: 120px; }
