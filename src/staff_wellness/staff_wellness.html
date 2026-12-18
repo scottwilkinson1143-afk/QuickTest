@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="qlik-wellbeing.css?v=10">
+  <link rel="stylesheet" href="qlik-wellbeing.css?v=12">
   <script src="wellbeing-roles.js?v=1"></script>
 
   <script>
@@ -39,6 +39,9 @@
       productName: "Workforce Wellbeing",
       logoUrl:     "",            // optional reverse (white) logo for the dark header
       poweredByLogo: "assets/qlik-logo.png",
+      // Sheet viewer: "app"   = full Qlik Sense client embedded in the portal (in-sheet buttons and sheet navigation work)
+      //               "sheet" = sheet-only embed (lightest; navigate with the viewer's sheet tabs)
+      sheetViewer: "app",
       theme:       "qlik-wellbeing",       // id of the Qlik brand theme uploaded to the anonymous tenant
       staffField:  "Staff ID",
       // Master measures, referenced by name so the page works on any copy of the app
@@ -282,7 +285,6 @@
       </div>
       <div class="q-viewer__tabs" id="viewerTabs" role="tablist" aria-label="Sheets"></div>
       <div class="q-viewer__actions">
-        <a class="q-btn q-btn--ghost q-btn--ext" id="viewerExt" target="_blank" rel="noopener">New tab</a>
         <button type="button" class="q-btn" id="viewerClose">Close</button>
       </div>
     </div>
@@ -361,15 +363,8 @@
     document.querySelectorAll("[data-bind]").forEach(el => el.textContent = cfg[el.dataset.bind]);
     document.title = `${cfg.productName} – ${cfg.orgName}`;
     if (cfg.logoUrl) $("logoSlot").outerHTML = `<img src="${esc(cfg.logoUrl)}" alt="Qlik"><span class="q-brand__divider"></span>`;
-    const appUrl = `${cfg.host}/sense/app/${cfg.appId}`;
-    // Anonymous tenant: every link goes to the public app link (app + ?eac=access code), which needs no login.
-    // (Sheets themselves open inside the page through the embedded viewer.)
-    const ANON = cfg.authType === "anonymous";
-    const anonLink = ANON ? `${appUrl}?eac=${cfg.accessCode}` : "";
-    const sheetUrl = (sheet, sel) => ANON ? anonLink : `${appUrl}/sheet/${sheet}/state/analysis` +
-      (sel ? `/select/${encodeURIComponent(sel.field)}/${encodeURIComponent(sel.value)}` : "");
-    // Links keep a real address (so "open in new tab" still works) but a normal click opens the embedded viewer
-    $("openApp").href = $("poweredOpen").href = sheetUrl(cfg.sheets.overview.id);
+    // App buttons open the embedded viewer only; they carry no link out to Qlik
+    ["openApp", "poweredOpen", "pOpen"].forEach(id => { $(id).href = "#"; $(id).setAttribute("role", "button"); });
     if (cfg.poweredByLogo) $("poweredLogo").src = cfg.poweredByLogo;
     $("footTenant").textContent = `Tenant: ${cfg.label} ·`;
 
@@ -389,7 +384,7 @@
       // No route out to the full app from a staff member's view
       ["openApp", "pOpen", "poweredOpen"].forEach(id => { $(id).hidden = true; });
     }
-    document.querySelectorAll("[data-sheet]").forEach(a => a.href = sheetUrl(cfg.sheets[a.dataset.sheet].id));
+    document.querySelectorAll("[data-sheet]").forEach(a => { a.href = "#"; a.setAttribute("role", "button"); });
 
     /* ---- Embedded sheet viewer: opens the matching Qlik sheet inside the page ---- */
     const sheetEls = {};
@@ -401,8 +396,6 @@
       $("sheetViewer").hidden = false; document.body.classList.add("q-noscroll");
       $("viewerTitle").textContent = s.title;
       document.querySelectorAll("[data-vsheet]").forEach(b => b.setAttribute("aria-selected", b.dataset.vsheet === key));
-      $("viewerExt").href = sheetUrl(s.id, sel && !ANON ? sel : null);
-      $("viewerExt").textContent = ANON ? "Public app" : "New tab";
       if (sel) {
         viewerSel = sel;
         $("viewerSel").hidden = false; $("viewerSel").textContent = `Filtered to ${sel.label}`;
@@ -411,26 +404,45 @@
           catch (e) { console.warn("Could not select", sel, e); }
         }
       }
-      // Full Qlik Sense client (classic/app): the app's own buttons and sheet navigation work inside it.
-      // One element is reused; changing sheet-id moves it to another sheet.
-      if (!sheetEls.app) {
-        let el;
-        if (LIVE) {
-          el = document.createElement("qlik-embed");
-          el.setAttribute("ui", "classic/app");
-          el.setAttribute("app-id", cfg.appId);
-          el.setAttribute("sheet-id", s.id);
-        } else {
-          el = document.createElement("div");
+      if (cfg.sheetViewer === "app") {
+        // Full Qlik Sense client, embedded: the sheet's own buttons and sheet navigation work inside it.
+        // One element is reused; changing sheet-id moves it to another sheet.
+        if (!sheetEls.app) {
+          const el = document.createElement(LIVE ? "qlik-embed" : "div");
+          if (LIVE) {
+            el.setAttribute("ui", "classic/app");
+            el.setAttribute("app-id", cfg.appId);
+            el.setAttribute("sheet-id", s.id);
+          }
+          el.className = "q-viewer__sheet";
+          $("viewerBody").appendChild(el);
+          sheetEls.app = el;
         }
-        el.className = "q-viewer__sheet";
-        $("viewerBody").appendChild(el);
-        sheetEls.app = el;
-      }
-      if (LIVE) {
-        if (sheetEls.app.getAttribute("sheet-id") !== s.id) sheetEls.app.setAttribute("sheet-id", s.id);
+        if (LIVE) {
+          if (sheetEls.app.getAttribute("sheet-id") !== s.id) sheetEls.app.setAttribute("sheet-id", s.id);
+        } else {
+          sheetEls.app.innerHTML = `<div class="q-placeholder"><span>Qlik sheet “${esc(s.title)}” in the embedded Qlik Sense client<br><code>${esc(s.id)}</code><br>When connected, the sheet's own buttons and navigation work here</span></div>`;
+        }
       } else {
-        sheetEls.app.innerHTML = `<div class="q-placeholder"><span>Qlik sheet “${esc(s.title)}” in the full Qlik Sense client<br><code>${esc(s.id)}</code><br>Shown here when connected – the sheet's own buttons and navigation work</span></div>`;
+        // Sheet-only embed: renders inside the portal; move between sheets with the viewer's tabs.
+        Object.values(sheetEls).forEach(el => el.hidden = true);
+        if (!sheetEls[key]) {
+          let el;
+          if (LIVE) {
+            el = document.createElement("qlik-embed");
+            el.setAttribute("ui", "analytics/sheet");
+            el.setAttribute("app-id", cfg.appId);
+            el.setAttribute("object-id", s.id);
+            el.setAttribute("context___json", JSON.stringify({ theme: cfg.theme }));
+          } else {
+            el = document.createElement("div");
+            el.innerHTML = `<div class="q-placeholder"><span>Qlik sheet “${esc(s.title)}”<br><code>${esc(s.id)}</code><br>Embedded here when connected</span></div>`;
+          }
+          el.className = "q-viewer__sheet";
+          $("viewerBody").appendChild(el);
+          sheetEls[key] = el;
+        }
+        sheetEls[key].hidden = false;
       }
       requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
       $("viewerClose").focus();
@@ -442,10 +454,10 @@
       }
       viewerSel = null; $("viewerSel").hidden = true;
     }
-    const intercept = (el, fn) => el.addEventListener("click", e => {
-      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;   // let "open in new tab" through
-      e.preventDefault(); fn();
-    });
+    const intercept = (el, fn) => {
+      el.addEventListener("click", e => { e.preventDefault(); fn(); });
+      el.addEventListener("auxclick", e => e.preventDefault());        // no middle-click into a new tab
+    };
     intercept($("openApp"), () => openSheet("overview"));
     intercept($("poweredOpen"), () => openSheet("overview"));
     document.querySelectorAll("[data-sheet]").forEach(a => intercept(a, () => openSheet(a.dataset.sheet)));
@@ -760,7 +772,6 @@
         $("pMeta").textContent = [p.id, p.role, p.site, p.service].filter(Boolean).join(" · ");
         const band = p.risk || bandOf(p.stress);
         $("pTag").className = `q-tag q-tag--${tagCls(band)}`; $("pTag").textContent = `${band} band`;
-        $("pOpen").href = sheetUrl(cfg.sheets.teamLeader.id, { field: cfg.staffField, value: p.id });
         $("pkStress").textContent = fmt(p.stress, 1);
         $("pkFatigue").textContent = fmt(p.fatigue, 1);
         $("pkHours").textContent = fmt(p.h7, 1);
