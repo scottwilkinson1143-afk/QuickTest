@@ -112,17 +112,16 @@
         return { id: x[0].qText, name: x[1].qText, seg: x[2].qText, order: x[3].qNum, user: x[4].qText, title: x[5].qText,
           tenancy: x[6].qText, billing: x[7].qText, terms: x[8].qNum, industry: x[9].qText, sites: x[10].qNum, sla: x[11].qNum };
       }).sort(function (a, b) { return a.order - b.order || a.id.localeCompare(b.id); });
-      var sel = $('customer');
-      sel.innerHTML = customers.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.id + ' · ' + c.name) + '</option>'; }).join('');
-      sel.disabled = false;
+
     });
   }
 
   function selectCustomer(id) {
-    var c = customers.filter(function (x) { return x.id === id; })[0] || customers[0];
+    var c = customers.filter(function (x) { return x.id === id; })[0];
+    if (!c) { location.replace('launcher.html' + location.search); return Promise.resolve(); }
     var seg = SEG[c.seg] || SEG.SMB;
     current = c; view = seg.tabs[0][0]; subOf = {};
-    $('customer').value = c.id;
+    setText('customer', c.id + ' · ' + c.name);
     history.replaceState(null, '', '#' + c.id);
     var pill = $('segPill'); pill.hidden = false; pill.textContent = seg.name; pill.style.background = seg.bg;
     setText('userName', c.user || '');
@@ -906,7 +905,6 @@
       else popHistory(ref);
     }
   });
-  $('customer').addEventListener('change', function () { selectCustomer(this.value); });
   $('searchForm').addEventListener('submit', function (e) { e.preventDefault(); search(); });
   $('st').addEventListener('change', search);
   $('clearSearch').addEventListener('click', function () { $('q').value = ''; $('st').value = 'all'; $('grp').value = ''; clearHistory(); search(); });
@@ -954,6 +952,15 @@
   var foot = document.querySelector('.foot');
   if (foot && C.appLink) foot.firstElementChild.insertAdjacentHTML('beforeend', ' · <a href="' + esc(C.appLink) + '" target="_blank" rel="noopener">Open the full Qlik app</a>');
   if (foot && C.anonymous) foot.insertAdjacentHTML('beforeend', '<span>Anonymous access: no sign-in needed</span>');
+
+  // Switching layout keeps the account: add the current #account to the footer layout link when it is clicked.
+  document.querySelectorAll('.foot a[href$=".html"], .foot a[href*=".html?"]').forEach(function (a) {
+    a.addEventListener('click', function () { a.setAttribute('href', a.getAttribute('href').split('#')[0] + location.hash); });
+  });
+  window.addEventListener('hashchange', function () { location.reload(); });
+
+  // The launcher stands in for a portal login: without an account in the address, go back to it.
+  if (!(location.hash || '').replace('#', '')) { location.replace('launcher.html' + location.search); return; }
 
   // ---------- start ----------
   mountCharts();

@@ -201,3 +201,7 @@ a.card.acct:hover, a.card.acct:focus-visible { border-color: var(--deep-blue); b
 .who { display: flex; align-items: center; gap: 14px; }
 .logoff { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #2e4a70; color: #fff; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; }
 .logoff:hover, .logoff:focus-visible { background: var(--deep-blue); }
+
+/* Signed-in account shown in the portal header (picked on the launcher) */
+.acct-label { font-size: 13px; color: var(--ice); }
+.acct-id { font-weight: 600; font-size: 15px; color: #fff; }
