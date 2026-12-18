@@ -327,9 +327,16 @@
     document.title = `${cfg.productName} – ${cfg.orgName}`;
     if (cfg.logoUrl) $("logoSlot").outerHTML = `<img src="${esc(cfg.logoUrl)}" alt="Qlik"><span class="q-brand__divider"></span>`;
     const appUrl = `${cfg.host}/sense/app/${cfg.appId}`;
-    const eac = cfg.accessCode ? `?eac=${encodeURIComponent(cfg.accessCode)}` : "";   // anonymous links need the access code
-    const sheetUrl = (sheet, sel) => `${appUrl}/sheet/${sheet}/state/analysis` +
-      (sel ? `/select/${encodeURIComponent(sel.field)}/${encodeURIComponent(sel.value)}` : "") + eac;
+    // Anonymous tenant: every link goes to the public app link (app + ?eac=access code), which needs no login.
+    // Sheet and selection deep links would open the signed-in app, so they are only used on the default tenant.
+    const ANON = cfg.authType === "anonymous";
+    const anonLink = ANON ? `${appUrl}?eac=${cfg.accessCode}` : "";
+    const sheetUrl = (sheet, sel) => ANON ? anonLink : `${appUrl}/sheet/${sheet}/state/analysis` +
+      (sel ? `/select/${encodeURIComponent(sel.field)}/${encodeURIComponent(sel.value)}` : "");
+    if (ANON) {
+      document.querySelectorAll("[data-sheet]").forEach(a => a.textContent = "Open app in Qlik");
+      $("pOpen").textContent = "Open app in Qlik";
+    }
     $("openApp").href = $("poweredOpen").href = sheetUrl(cfg.sheets.overview.id);
     if (cfg.poweredByLogo) $("poweredLogo").src = cfg.poweredByLogo;
     $("footTenant").textContent = `Tenant: ${cfg.label} ·`;
