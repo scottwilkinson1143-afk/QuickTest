@@ -12,9 +12,9 @@
   // Challenger layout: fewer things per screen. Each main group has sub-options in the side menu.
   // Data feeds (integration customers) is left out for now.
   window.PORTAL_LAYOUT = {
-    smb: [['overview', 'Overview'], ['parcels', 'Parcels'], ['claims', 'Claims'], ['billing', 'Account & billing']],
-    ent: [['overview', 'Performance'], ['parcels', 'Parcels'], ['claims', 'Claims'], ['billing', 'Account & billing']],
-    int: [['parcels', 'Parcels'], ['claims', 'Claims'], ['billing', 'Account & billing']]
+    smb: [['overview', 'Overview'], ['parcels', 'Parcels'], ['claims', 'Claims'], ['billing', 'Account & billing'], ['explore', 'Explore']],
+    ent: [['overview', 'Performance'], ['parcels', 'Parcels'], ['claims', 'Claims'], ['billing', 'Account & billing'], ['explore', 'Explore']],
+    int: [['parcels', 'Parcels'], ['claims', 'Claims'], ['billing', 'Account & billing'], ['explore', 'Explore']]
   };
 </script>
 </head>
@@ -201,6 +201,11 @@
     </section>
 
   <!-- Account & billing (all segments) -->
+  <section class="card view" data-views="smb-explore ent-explore int-explore" id="exploreCard">
+    <div class="card-head"><h2>Explore your data</h2><span class="muted">The full Qlik sheet, filtered to your account. Click any chart to filter further.</span></div>
+    <div id="exploreSlot" class="explore-frame"></div>
+  </section>
+
   <div class="view stack" data-views="smb-billing ent-billing int-billing" data-sub="summary" data-sublabel="Summary">
     <div class="tiles" id="billTiles"></div>
     <div class="row">
@@ -304,7 +309,7 @@
   </div>
 
   <footer class="foot small muted">
-    <span>Analytics powered by Qlik Cloud · <a href="index.html">Switch to the current layout</a></span>
+    <span>Analytics powered by Qlik Cloud</span>
     <span>Demo: the customer is selected and locked in Qlik. Section Access will enforce this for real.</span>
   </footer>
 </main>

@@ -133,7 +133,7 @@
       .then(function () { return doc.clearAll(false); })
       .then(function () { return doc.getField(C.customerField); })
       .then(function (f) { return f.selectValues([{ qText: c.id }], false, false).then(function () { return f.lock(); }); })
-      .then(function () { renderTabs(); return refresh(); })
+      .then(function () { renderTabs(); updateAppLink(); return refresh(); })
       .then(function () { status(null); })
       .catch(function (e) { status('Could not load this customer: ' + (e && e.message || e), true); console.error(e); });
   }
@@ -149,7 +149,19 @@
     });
     renderSubs();
     layoutSplit();
+    if (view === 'explore') mountExplore();
     window.dispatchEvent(new Event('resize'));
+  }
+  // Explore tab: the whole Qlik sheet, embedded with the same anonymous access and the same engine session,
+  // so the account selected and locked above applies to it. (Selections in a link are refused for anonymous users.)
+  function mountExplore() {
+    var slot = $('exploreSlot'); if (!slot || slot.firstChild || !current) return;
+    var seg = (SEG[current.seg] || SEG.SMB).key, sheets = C.appSheets || {}, sheet = sheets[seg] || sheets.all;
+    var el = document.createElement('qlik-embed');
+    el.setAttribute('ui', C.exploreUi || 'classic/app');
+    el.setAttribute('app-id', C.appId);
+    if (sheet) el.setAttribute('sheet-id', sheet);
+    slot.appendChild(el);
   }
   // The history side panel needs about 1120px beside the results table. Below that it is hidden and History opens a pop-up.
   var SPLIT_MIN = 1120;
@@ -950,7 +962,16 @@
   // Keep ?tenant=... when moving between the two layouts.
   if (location.search) document.querySelectorAll('.foot a[href$=".html"], a.logoff').forEach(function (a) { a.setAttribute('href', a.getAttribute('href') + location.search); });
   var foot = document.querySelector('.foot');
-  if (foot && C.appLink) foot.firstElementChild.insertAdjacentHTML('beforeend', ' · <a href="' + esc(C.appLink) + '" target="_blank" rel="noopener">Open the full Qlik app</a>');
+  if (foot && C.appLink) foot.firstElementChild.insertAdjacentHTML('beforeend', ' · <a id="qlikAppLink" href="' + esc(C.appLink) + '" target="_blank" rel="noopener">Open the full Qlik app</a>');
+  // Deep link: /sense/app/<app>/sheet/<sheet>/state/analysis?eac=<code>
+  function updateAppLink() {
+    var a = $('qlikAppLink'); if (!a || !current || !C.appSheets) return;
+    var seg = (SEG[current.seg] || SEG.SMB).key, sheet = C.appSheets[seg] || C.appSheets.all;
+    if (!sheet) return;
+    var base = C.appLink.split('?')[0], q = C.appLink.indexOf('?') >= 0 ? C.appLink.slice(C.appLink.indexOf('?')) : '';
+    // Anonymous links may open a sheet, but /select and /bookmark paths are refused (AUTH-43), so no account selection here.
+    a.href = base + '/sheet/' + encodeURIComponent(sheet) + '/state/analysis' + q;
+  }
   if (foot && C.anonymous) foot.insertAdjacentHTML('beforeend', '<span>Anonymous access: no sign-in needed</span>');
 
   // Switching layout keeps the account: add the current #account to the footer layout link when it is clicked.

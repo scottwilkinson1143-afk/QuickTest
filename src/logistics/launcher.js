@@ -15,7 +15,7 @@
       blurb: 'Takes its delivery data as raw feeds into its own systems, so it uses the portal for tracking, claims and billing rather than dashboards.',
       sees: ['Parcel tracking with scan history', 'Claims', 'Statement, charges and itemised bill'] }
   };
-  var layout = 'challenger.html';
+  var layout = 'challenger.html'; // the portal page every account opens
 
   function connect() {
     var slot = $('anchorSlot'), el = document.createElement('qlik-embed');
@@ -82,14 +82,6 @@
         }).join('') + '</div></section>';
     }).join('');
   }
-
-  // Layout toggle: changes where every account card opens.
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest('[data-layout]'); if (!b) return;
-    layout = b.getAttribute('data-layout');
-    document.querySelectorAll('[data-layout]').forEach(function (x) { x.setAttribute('aria-checked', String(x === b)); });
-    document.querySelectorAll('a.acct').forEach(function (a) { a.setAttribute('href', href(a.getAttribute('data-id'))); });
-  });
 
   connect().then(loadAccounts).then(function (accounts) {
     render(accounts);

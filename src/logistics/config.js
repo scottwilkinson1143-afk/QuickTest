@@ -1,18 +1,6 @@
-// Portal settings. The page uses the anonymous-access tenant by default (no sign-in).
-// Add ?tenant=ukdemosaas to the page address to use the UKDemoSaaS tenant with Qlik sign-in instead.
+// Portal settings: the anonymous-access Qlik tenant (no sign-in needed).
 (function () {
   var TENANTS = {
-    // Phase 1: viewers sign in with Qlik through the OAuth single-page app client.
-    ukdemosaas: {
-      label: 'UKDemoSaaS (Qlik sign-in)',
-      authType: 'Oauth2',
-      host: 'https://ukdemosaas.eu.qlikcloud.com',
-      clientId: 'a6c0a95b5e3ad86f95aa94a9de35c610',
-      // Must be registered on the OAuth client exactly as written.
-      redirectUri: 'https://witty-field-0c6615903.3.azurestaticapps.net/oauth-callback.html',
-      appId: '5402c41f-1f75-4f61-ac3e-9c5627e16b24',
-      appLink: 'https://ukdemosaas.eu.qlikcloud.com/sense/app/5402c41f-1f75-4f61-ac3e-9c5627e16b24'
-    },
     // Phase 2: anyone can open the portal, no sign-in. Uses an anonymous OAuth client and the app's embed access code.
     anonymous: {
       label: 'Anonymous access',
@@ -22,7 +10,13 @@
       accessCode: '1d4f5f09-ca34-401d-a7aa-7e189a14ca16.FvA8-0hvjkeyxRp81y2frKpiUjTeQWEoJ-bIK1yP9mU',
       appId: '81126425-b54d-4237-81f7-9e5cc176eba9',
       // Link to the full Qlik app, shown in the page footer.
-      appLink: 'https://uk-presales-anon.se.qlikcloud.com/sense/app/81126425-b54d-4237-81f7-9e5cc176eba9?eac=1d4f5f09-ca34-401d-a7aa-7e189a14ca16.FvA8-0hvjkeyxRp81y2frKpiUjTeQWEoJ-bIK1yP9mU'
+      appLink: 'https://uk-presales-anon.se.qlikcloud.com/sense/app/81126425-b54d-4237-81f7-9e5cc176eba9?eac=1d4f5f09-ca34-401d-a7aa-7e189a14ca16.FvA8-0hvjkeyxRp81y2frKpiUjTeQWEoJ-bIK1yP9mU',
+      // "Open the full Qlik app" opens this sheet instead of the app overview (anonymous links cannot carry selections or bookmarks).
+      // The Explore tab (challenger page) embeds the same sheet.
+      // One sheet id for all customer types, or set smb / ent / int to open a different sheet per type.
+      appSheets: { all: '1a25bdf9-e105-4c1b-b1d4-421e9c7fd1ab', smb: '', ent: '', int: '' },
+      // The Explore tab embeds that sheet: 'classic/app' (full Qlik sheet with its menus) or 'analytics/sheet' (lighter, nebula charts only).
+      exploreUi: 'classic/app'
       // If this app's chart or master measure ids differ from the UKDemoSaaS app, add
       // objects: { ... } and/or measures: { ... } here with only the ids that differ.
     }
@@ -69,8 +63,7 @@
     }
   };
 
-  var name = (new URLSearchParams(location.search).get('tenant') || '').toLowerCase();
-  if (!TENANTS[name]) name = 'anonymous';
+  var name = 'anonymous';
   var t = TENANTS[name], c = {};
   Object.keys(shared).forEach(function (k) { c[k] = shared[k]; });
   Object.keys(t).forEach(function (k) {
