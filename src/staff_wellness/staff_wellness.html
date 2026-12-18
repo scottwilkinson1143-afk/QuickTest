@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workforce Wellbeing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="qlik-wellbeing.css?v=9">
+  <script src="wellbeing-roles.js?v=1"></script>
+
+  <script>
+    /* ------------------------------------------------------------------
+       CONFIG – organisation- and tenant-specific settings.
+       Opened from file:// (or with ?demo) the page runs on demo data.
+       ------------------------------------------------------------------ */
+    /* Qlik tenant: public anonymous-access tenant only (no sign-in). */
+    const WB_TENANT = {
+      label:       "Public demo (anonymous access)",
+      authType:    "anonymous",
+      host:        "https://uk-presales-anon.se.qlikcloud.com",
+      clientId:    "01a144b83e5e8c200901d7edaab5eef9",   // OAuth client of type "Anonymous embed" on this tenant
+      accessCode:  "5a9894b0-375b-4c3a-bb5e-984ef846f495.MusMr8ZYzxOkK7m4OJiWBTWlbfajKKEmaSDVvs8pbTw",  // the app's eac code
+      appId:       "70c02d64-2b3a-467a-9093-dcd0e085ba5f",
+      // Assumed to match the original app (IDs are kept when an app is exported and imported).
+      // If a sheet or the filter pane doesn't load, replace these with the IDs from the anonymous app.
+      sheets: {
+        overview:   { id: "eed5a45b-ea69-491d-a08b-cacbd0828352", title: "1. Wellbeing Overview" },
+        teamLeader: { id: "12fa2dc8-0aae-450a-b3c6-7e92499b1534", title: "2. Team Leader View" },
+        absence:    { id: "da1e28d3-8512-4e5a-a0f0-47ffefea8875", title: "3. Absence, Retention and Training" },
+        pressure:   { id: "1083cd42-9c04-4275-b959-e1e437e09d9c", title: "4. Operational Pressure" }
+      },
+      objects: { filters: "2a2bd76a-a3f7-44db-be46-84711951e8ef" }
+    };
+
+    window.WB_CONFIG = Object.assign({
+      orgName:     "Ambulance Service",
+      productName: "Workforce Wellbeing",
+      logoUrl:     "",            // optional reverse (white) logo for the dark header
+      poweredByLogo: "assets/qlik-logo.png",
+      theme:       "qlik-wellbeing",       // id of the Qlik brand theme uploaded to the anonymous tenant
+      staffField:  "Staff ID",
+      // Master measures, referenced by name so the page works on any copy of the app
+      measures: {
+        headcount:     "Average Headcount",
+        redToday:      "Staff in Red Band (Latest Day)",
+        avgStress:     "Average Stress Score",
+        avgFatigue:    "Average Fatigue Index",
+        sicknessPct:   "Sickness Absence %",
+        welfareOnTime: "% Welfare Checks On Time",
+        pctAmber:      "% Staff Days in Amber Band",
+        pctRed:        "% Staff Days in Red Band",
+        missedBreaks:  "Missed Breaks per Shift",
+        overrunPct:    "% Shifts Overrunning"
+      },
+      stressAmber: 38,
+      stressRed:   55,
+      watchListSize: 25
+    }, WB_TENANT);
+  </script>
+</head>
+<body>
+
+  <header class="q-header">
+    <div class="q-header__inner">
+      <a class="q-brand" href="#/overview">
+        <span id="logoSlot"></span>
+        <span class="q-title">
+          <strong data-bind="productName">Workforce Wellbeing</strong>
+          <span><span data-bind="orgName">Ambulance Service</span> · fatigue and pressure insight</span>
+        </span>
+      </a>
+      <div class="q-header__actions">
+        <a class="q-role" id="roleBadge" href="index.html" title="Switch role">
+          <span class="q-role__label">Viewing as</span>
+          <strong id="roleName">Executive</strong>
+          <span class="q-role__switch">Switch role</span>
+        </a>
+        <div class="q-picker" id="staffPicker">
+          <label for="staffSelect">Staff member</label>
+          <select id="staffSelect"><option value="">Loading staff…</option></select>
+          <button type="button" id="staffClear" class="q-picker__clear" data-clear-person aria-label="Clear staff member" hidden>×</button>
+        </div>
+        <a class="q-btn" id="openApp">Open in Qlik</a>
+      </div>
+    </div>
+  </header>
+
+  <nav class="q-tabs">
+    <div class="q-tabs__list" role="tablist" aria-label="Sections">
+      <button class="q-tab" role="tab" data-tab="overview" aria-controls="tab-overview">Overview</button>
+      <button class="q-tab" role="tab" data-tab="services" aria-controls="tab-services">Service lines</button>
+      <button class="q-tab" role="tab" data-tab="watch" aria-controls="tab-watch">Watch list <span class="q-count" id="redCount" hidden></span></button>
+      <span class="q-tab-wrap" id="staffTabWrap" role="presentation" hidden>
+        <button class="q-tab" role="tab" data-tab="staff" aria-controls="tab-staff" id="staffTab">Staff: <span id="staffTabName"></span></button>
+        <button type="button" class="q-tab-close" data-clear-person aria-label="Close staff drill-down" title="Close staff drill-down">×</button>
+      </span>
+    </div>
+  </nav>
+
+  <!-- ============ OVERVIEW ============ -->
+  <section class="q-panel" id="tab-overview" role="tabpanel" data-panel="overview">
+    <div class="q-panel__head">
+      <div>
+        <p class="q-eyebrow">Wellbeing overview</p>
+        <h1 class="q-h1" id="ovHeadline">How is the workforce doing?</h1>
+        <div class="q-underline" aria-hidden="true"></div>
+        <p class="q-lede">Pressure, fatigue and sickness across every area and service line. Use the filters to focus on a team.</p>
+      </div>
+      <a class="q-btn q-btn--ghost" data-sheet="overview">Overview sheet</a>
+    </div>
+    <p class="q-status" id="status"></p>
+    <div class="q-selbar" data-selbar></div>
+
+    <div class="q-grid">
+      <div class="q-card q-kpi q-kpi--blue span-2"><p class="q-kpi__label">Average headcount</p><p class="q-kpi__value" id="kHead">–</p><p class="q-kpi__note" id="kAsOf">–</p></div>
+      <div class="q-card q-kpi q-kpi--alert span-2"><p class="q-kpi__label">Staff in red band today</p><p class="q-kpi__value" id="kRed">–</p><p class="q-kpi__note">Sustained high pressure</p></div>
+      <div class="q-card q-kpi span-2"><p class="q-kpi__label">Average pressure score</p><p class="q-kpi__value" id="kStress">–</p><p class="q-kpi__note">Amber 38 · Red 55</p></div>
+      <div class="q-card q-kpi span-2"><p class="q-kpi__label">Average fatigue index</p><p class="q-kpi__value" id="kFatigue">–</p><p class="q-kpi__note">From shift patterns</p></div>
+      <div class="q-card q-kpi span-2"><p class="q-kpi__label">Sickness absence</p><p class="q-kpi__value" id="kSick">–</p><p class="q-kpi__note">Share of rostered hours</p></div>
+      <div class="q-card q-kpi span-2"><p class="q-kpi__label">Welfare checks on time</p><p class="q-kpi__value" id="kWelfare">–</p><p class="q-kpi__note">Completed within 72 h</p></div>
+
+      <div class="q-card span-12">
+        <div class="q-card__head">
+          <div><h2 class="q-card__title" id="trendTitle">Share of staff days in amber and red</h2><p class="q-card__sub" id="trendSub">By month</p></div>
+          <button type="button" class="q-btn q-btn--ghost q-filter-toggle" aria-expanded="false" aria-controls="filterOverlay"
+                  data-chart="trendPane" data-filters="filterOverlay" data-title-el="trendTitle" data-sub-el="trendSub">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span>Filters</span>
+          </button>
+        </div>
+        <div class="q-card__body q-swap">
+          <div class="q-swap__chart" id="trendPane">
+            <div class="q-legend"><span><i style="background:var(--status-amber)"></i>Amber</span><span><i style="background:var(--status-red)"></i>Red</span></div>
+            <div id="trendChart"></div>
+          </div>
+          <div class="q-swap__filters" id="filterOverlay" hidden>
+            <div class="q-slot q-embed" data-object="filters" data-lazy="true"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SERVICE LINES ============ -->
+  <section class="q-panel" id="tab-services" role="tabpanel" data-panel="services" hidden>
+    <div class="q-panel__head">
+      <div>
+        <p class="q-eyebrow">Service lines</p>
+        <h1 class="q-h1">Where is the pressure building?</h1>
+        <div class="q-underline" aria-hidden="true"></div>
+        <p class="q-lede">Compare road crews and control rooms side by side, then see how each service line has moved month by month.</p>
+      </div>
+      <a class="q-btn q-btn--ghost" data-sheet="pressure">Operational Pressure sheet</a>
+    </div>
+    <div class="q-selbar" data-selbar></div>
+
+    <div class="q-grid">
+      <div class="q-card span-12">
+        <div class="q-card__head">
+          <div><h2 class="q-card__title" id="svcTitle">Pressure and fatigue by service line</h2><p class="q-card__sub" id="svcSub">Averages for the current selection. The marker on the pressure bar is the amber threshold (38).</p></div>
+          <button type="button" class="q-btn q-btn--ghost q-filter-toggle" aria-expanded="false" aria-controls="svcFilters"
+                  data-chart="svcPane" data-filters="svcFilters" data-title-el="svcTitle" data-sub-el="svcSub">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12l-4.5 5.5V13l-3 1.5V8.5z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span>Filters</span>
+          </button>
+        </div>
+        <div class="q-card__body q-swap">
+          <div class="q-swap__chart" id="svcPane"><div class="q-bars" id="serviceBars"></div></div>
+          <div class="q-swap__filters" id="svcFilters" hidden>
+            <div class="q-slot q-embed" data-object="filters" data-lazy="true"></div>
+          </div>
+        </div>
+      </div>
+      <div class="q-card span-12">
+        <div class="q-card__head"><div><h2 class="q-card__title">Average pressure score by month</h2><p class="q-card__sub">One line per service line</p></div></div>
+        <div class="q-card__body">
+          <div class="q-legend" id="serviceLegend"></div>
+          <div id="serviceTrend"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ WATCH LIST ============ -->
+  <section class="q-panel" id="tab-watch" role="tabpanel" data-panel="watch" hidden>
+    <div class="q-panel__head">
+      <div>
+        <p class="q-eyebrow">Watch list</p>
+        <h1 class="q-h1" id="watchHeadline">Who needs a conversation today?</h1>
+        <div class="q-underline" aria-hidden="true"></div>
+        <p class="q-lede">The highest pressure scores on the latest day in your selection. Select a person, or pick them from the staff list, to see what's behind their score.</p>
+      </div>
+      <a class="q-btn q-btn--ghost" data-sheet="teamLeader">Team Leader View</a>
+    </div>
+    <div class="q-card">
+      <div class="q-card__body">
+        <table class="q-table">
+          <thead><tr><th>Staff ID</th><th>Name</th><th>Role</th><th>Site</th><th>Service line</th><th class="num">Pressure</th><th class="num">Fatigue</th><th>Band</th></tr></thead>
+          <tbody id="watchList"><tr><td colspan="8" class="q-empty">Loading…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ STAFF DRILL-DOWN ============ -->
+  <section class="q-panel" id="tab-staff" role="tabpanel" data-panel="staff" hidden>
+    <div id="staffDetail">
+      <div class="q-person">
+        <div class="q-avatar" id="pAvatar">–</div>
+        <div>
+          <p class="q-eyebrow">Staff drill-down</p>
+          <h1 class="q-person__name" id="pName">–</h1>
+          <p class="q-person__meta" id="pMeta">–</p>
+        </div>
+        <div class="q-person__side">
+          <span class="q-tag" id="pTag">–</span>
+          <a class="q-btn q-btn--ghost" id="pOpen">Team Leader View for this person</a>
+          <button type="button" class="q-btn q-btn--ghost" data-clear-person>
+            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            Clear staff member
+          </button>
+        </div>
+      </div>
+
+      <div class="q-grid">
+        <div class="q-card q-kpi q-kpi--blue span-3"><p class="q-kpi__label">Pressure score (latest)</p><p class="q-kpi__value" id="pkStress">–</p><p class="q-kpi__note" id="pkStressD">–</p></div>
+        <div class="q-card q-kpi span-3"><p class="q-kpi__label">Fatigue index (latest)</p><p class="q-kpi__value" id="pkFatigue">–</p><p class="q-kpi__note" id="pkFatigueD">–</p></div>
+        <div class="q-card q-kpi span-3"><p class="q-kpi__label">Hours in the last 7 days</p><p class="q-kpi__value" id="pkHours">–</p><p class="q-kpi__note" id="pkHours28">–</p></div>
+        <div class="q-card q-kpi span-3"><p class="q-kpi__label">Quick returns (28 days)</p><p class="q-kpi__value" id="pkQuick">–</p><p class="q-kpi__note">Under 11 hours' rest between shifts</p></div>
+
+        <div class="q-card span-8">
+          <div class="q-card__head"><div><h2 class="q-card__title">Pressure and fatigue over 28 days</h2><p class="q-card__sub">Shading shows the amber (38) and red (55) pressure bands</p></div></div>
+          <div class="q-card__body">
+            <div class="q-legend"><span><i style="background:var(--qlik-deep-blue)"></i>Pressure score</span><span><i style="background:var(--qlik-green)"></i>Fatigue index</span></div>
+            <div id="personChart"></div>
+          </div>
+        </div>
+        <div class="q-card span-4">
+          <div class="q-card__head"><div><h2 class="q-card__title">Profile</h2><p class="q-card__sub">Current record</p></div></div>
+          <div class="q-card__body"><dl class="q-dl" id="pProfile"></dl></div>
+        </div>
+
+        <div class="q-card span-7">
+          <div class="q-card__head"><div><h2 class="q-card__title">Shift pattern over 28 days</h2><p class="q-card__sub">Hours worked (D day, N night), coloured by that day's band</p></div></div>
+          <div class="q-card__body">
+            <div class="q-shifts" id="pShifts"></div>
+            <div class="q-daylegend">
+              <span><i style="background:var(--tint-gray-10)"></i>No shift</span>
+              <span><i style="background:#CDEBD8"></i>Green</span>
+              <span><i style="background:#F9DDA6"></i>Amber</span>
+              <span><i style="background:#F2B8B2"></i>Red</span>
+            </div>
+          </div>
+        </div>
+        <div class="q-card span-5">
+          <div class="q-card__head"><div><h2 class="q-card__title">What's driving the score</h2><p class="q-card__sub">Latest day, plus 28-day shift totals</p></div></div>
+          <div class="q-card__body"><dl class="q-dl" id="pFactors"></dl></div>
+        </div>
+
+        <div class="q-card span-12">
+          <div class="q-card__head"><div><h2 class="q-card__title">Welfare checks</h2><p class="q-card__sub">Raised for this person, newest first</p></div></div>
+          <div class="q-card__body">
+            <table class="q-table">
+              <thead><tr><th>Check</th><th>Raised</th><th>Trigger</th><th>Status</th><th>Outcome</th><th>Assigned to</th></tr></thead>
+              <tbody id="pWelfare"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ EMBEDDED QLIK SHEET VIEWER ============ -->
+  <div class="q-viewer" id="sheetViewer" role="dialog" aria-modal="true" aria-labelledby="viewerTitle" hidden>
+    <div class="q-viewer__bar">
+      <div class="q-viewer__title">
+        <span class="q-viewer__label">Qlik sheet</span>
+        <strong id="viewerTitle"></strong>
+        <span class="q-viewer__sel" id="viewerSel" hidden></span>
+      </div>
+      <div class="q-viewer__tabs" id="viewerTabs" role="tablist" aria-label="Sheets"></div>
+      <div class="q-viewer__actions">
+        <a class="q-btn q-btn--ghost q-btn--ext" id="viewerExt" target="_blank" rel="noopener">New tab</a>
+        <button type="button" class="q-btn" id="viewerClose">Close</button>
+      </div>
+    </div>
+    <div class="q-viewer__body" id="viewerBody"></div>
+  </div>
+
+  <footer class="q-footer">
+    <div class="q-powered">
+      <div class="q-powered__brand">
+        <span class="q-powered__label">Powered by</span>
+        <img id="poweredLogo" src="assets/qlik-logo.png" alt="Qlik">
+      </div>
+      <div class="q-powered__text">
+        <h2>Built on Qlik Cloud Analytics</h2>
+        <p>Every number on this page comes live from the Qlik associative engine, using the app's governed master measures. Select in the filter pane and the whole page responds.</p>
+      </div>
+      <div class="q-powered__actions">
+        <a class="q-btn" id="poweredOpen">Explore the app</a>
+      </div>
+    </div>
+    <div class="q-footer__inner">
+      <span>Demonstration only – all staff data is synthetic.</span>
+      <span><span id="footTenant"></span> <span id="footAsOf"></span></span>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    const cfg = window.WB_CONFIG;
+
+    /* ---- Role (from the launcher): exec | ops&region= | tl&leader= | staff&staff= ----
+       Roles apply locked Qlik selections. This is persona switching for demos, not security. */
+    const R = Object.assign({ regions: {}, roles: {}, teamLeaders: [], staff: [] }, window.WB_ROLES);
+    const QS = new URLSearchParams(location.search);
+    const SCOPE = (() => {
+      const role = (QS.get("role") || "exec").toLowerCase();
+      if (role === "ops") {
+        const key = (QS.get("region") || "north").toLowerCase(), reg = R.regions[key];
+        if (reg) return { role, field: "County", values: reg.counties, key,
+          label: `Operations Head · ${reg.label}`, headline: `How is the ${reg.label} region doing?`,
+          watch: `Who in the ${reg.label} region needs a conversation today?` };
+      }
+      if (role === "tl" && QS.get("leader")) {
+        const name = QS.get("leader");
+        return { role, field: "Team Leader", values: [name], label: `Team Leader · ${name}`,
+          headline: "How is your team doing?", watch: "Who in your team needs a conversation today?" };
+      }
+      if (role === "staff" && QS.get("staff")) {
+        const id = QS.get("staff"), who = R.staff.find(s => s.id === id);
+        return { role, field: cfg.staffField, values: [id], label: who ? who.name : id };
+      }
+      return { role: "exec", label: "Executive", values: [] };
+    })();
+    const STAFF_ONLY = SCOPE.role === "staff";
+    const inScope = (s) => {
+      if (SCOPE.role === "ops")   return SCOPE.values.includes(s.county);
+      if (SCOPE.role === "tl")    return SCOPE.values.includes(s.leader);
+      if (SCOPE.role === "staff") return SCOPE.values.includes(s.id);
+      return true;
+    };
+    const MISSING = /YOUR-/.test(cfg.host + cfg.appId + cfg.clientId);
+    const LIVE = !MISSING && location.protocol !== "file:" && !/[?&]demo\b/.test(location.search);
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+    const fmt = (v, d = 0) => v == null || isNaN(v) ? "–" : Number(v).toLocaleString("en-GB", { maximumFractionDigits: d, minimumFractionDigits: d });
+    const pct = (v, d = 1) => v == null || isNaN(v) ? "–" : (v * 100).toFixed(d) + "%";
+    const bandOf = s => s >= cfg.stressRed ? "Red" : s >= cfg.stressAmber ? "Amber" : "Green";
+    const tagCls = b => ({ Red: "red", Amber: "amber", Green: "green" }[b] || "green");
+    const status = (msg, err) => { $("status").textContent = msg || ""; $("status").className = "q-status" + (err ? " q-status--err" : ""); };
+
+    // Qlik chart colour sequence (white skipped on a white background), then accents
+    const SEQ = ["#009845", "#54565A", "#19426C", "#006580", "#10CFC9", "#4DB494", "#94579C", "#A9B3B6"];
+    const C = { amber: "#E59A1C", red: "#C8392F", blue: "#19426C", green: "#009845" };
+
+    /* ---- Branding & links ---- */
+    document.querySelectorAll("[data-bind]").forEach(el => el.textContent = cfg[el.dataset.bind]);
+    document.title = `${cfg.productName} – ${cfg.orgName}`;
+    if (cfg.logoUrl) $("logoSlot").outerHTML = `<img src="${esc(cfg.logoUrl)}" alt="Qlik"><span class="q-brand__divider"></span>`;
+    const appUrl = `${cfg.host}/sense/app/${cfg.appId}`;
+    // Anonymous tenant: every link goes to the public app link (app + ?eac=access code), which needs no login.
+    // (Sheets themselves open inside the page through the embedded viewer.)
+    const ANON = cfg.authType === "anonymous";
+    const anonLink = ANON ? `${appUrl}?eac=${cfg.accessCode}` : "";
+    const sheetUrl = (sheet, sel) => ANON ? anonLink : `${appUrl}/sheet/${sheet}/state/analysis` +
+      (sel ? `/select/${encodeURIComponent(sel.field)}/${encodeURIComponent(sel.value)}` : "");
+    // Links keep a real address (so "open in new tab" still works) but a normal click opens the embedded viewer
+    $("openApp").href = $("poweredOpen").href = sheetUrl(cfg.sheets.overview.id);
+    if (cfg.poweredByLogo) $("poweredLogo").src = cfg.poweredByLogo;
+    $("footTenant").textContent = `Tenant: ${cfg.label} ·`;
+
+    /* ---- Role UI ---- */
+    $("roleName").textContent = SCOPE.label;
+    $("roleBadge").href = "index.html";
+    if (SCOPE.headline) $("ovHeadline").textContent = SCOPE.headline;
+    if (SCOPE.watch) $("watchHeadline").textContent = SCOPE.watch;
+    if (STAFF_ONLY) {
+      // A staff member sees only their own drill-down
+      document.querySelectorAll('.q-tab:not([data-tab="staff"])').forEach(t => t.hidden = true);
+      $("staffPicker").hidden = true;
+      document.querySelectorAll("[data-clear-person]").forEach(b => b.hidden = true);
+      $("staffTab").firstChild.textContent = "My wellbeing";
+      $("staffTabName").hidden = true;
+      document.querySelector(".q-person .q-eyebrow").textContent = "My wellbeing";
+      // No route out to the full app from a staff member's view
+      ["openApp", "pOpen", "poweredOpen"].forEach(id => { $(id).hidden = true; });
+    }
+    document.querySelectorAll("[data-sheet]").forEach(a => a.href = sheetUrl(cfg.sheets[a.dataset.sheet].id));
+
+    /* ---- Embedded sheet viewer: opens the matching Qlik sheet inside the page ---- */
+    const sheetEls = {};
+    let viewerSel = null;          // a Staff ID selection the viewer made, cleared again on close
+    $("viewerTabs").innerHTML = Object.entries(cfg.sheets).map(([k, s]) =>
+      `<button type="button" class="q-viewer__tab" role="tab" data-vsheet="${esc(k)}">${esc(s.title)}</button>`).join("");
+    async function openSheet(key, sel) {
+      const s = cfg.sheets[key]; if (!s) return;
+      $("sheetViewer").hidden = false; document.body.classList.add("q-noscroll");
+      $("viewerTitle").textContent = s.title;
+      document.querySelectorAll("[data-vsheet]").forEach(b => b.setAttribute("aria-selected", b.dataset.vsheet === key));
+      $("viewerExt").href = sheetUrl(s.id, sel && !ANON ? sel : null);
+      $("viewerExt").textContent = ANON ? "Open public app" : "New tab";
+      if (sel) {
+        viewerSel = sel;
+        $("viewerSel").hidden = false; $("viewerSel").textContent = `Filtered to ${sel.label}`;
+        if (LIVE && Q.doc) {
+          try { const f = await Q.doc.getField(sel.field); await f.selectValues([{ qText: sel.value }], false, false); }
+          catch (e) { console.warn("Could not select", sel, e); }
+        }
+      }
+      Object.values(sheetEls).forEach(el => el.hidden = true);
+      if (!sheetEls[key]) {
+        let el;
+        if (LIVE) {
+          el = document.createElement("qlik-embed");
+          el.setAttribute("ui", "analytics/sheet");
+          el.setAttribute("app-id", cfg.appId);
+          el.setAttribute("object-id", s.id);
+          el.setAttribute("context___json", JSON.stringify({ theme: cfg.theme }));
+        } else {
+          el = document.createElement("div");
+          el.innerHTML = `<div class="q-placeholder"><span>Qlik sheet “${esc(s.title)}”<br><code>${esc(s.id)}</code><br>Shown here when connected</span></div>`;
+        }
+        el.className = "q-viewer__sheet";
+        $("viewerBody").appendChild(el);
+        sheetEls[key] = el;
+      }
+      sheetEls[key].hidden = false;
+      requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+      $("viewerClose").focus();
+    }
+    async function closeSheet() {
+      $("sheetViewer").hidden = true; document.body.classList.remove("q-noscroll");
+      if (viewerSel && LIVE && Q.doc) {
+        try { const f = await Q.doc.getField(viewerSel.field); await f.clear(); } catch (e) { /* locked or gone */ }
+      }
+      viewerSel = null; $("viewerSel").hidden = true;
+    }
+    const intercept = (el, fn) => el.addEventListener("click", e => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;   // let "open in new tab" through
+      e.preventDefault(); fn();
+    });
+    intercept($("openApp"), () => openSheet("overview"));
+    intercept($("poweredOpen"), () => openSheet("overview"));
+    document.querySelectorAll("[data-sheet]").forEach(a => intercept(a, () => openSheet(a.dataset.sheet)));
+    intercept($("pOpen"), () => openSheet("teamLeader", currentPerson ? { field: cfg.staffField, value: currentPerson,
+      label: $("pName").textContent || currentPerson } : null));
+    document.querySelectorAll("[data-vsheet]").forEach(b => b.addEventListener("click", () => openSheet(b.dataset.vsheet)));
+    $("viewerClose").addEventListener("click", closeSheet);
+    document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheetViewer").hidden) closeSheet(); });
+
+    /* ================================================================
+       DATA SOURCES – Qlik hypercubes, or demo data with the same shape
+       ================================================================ */
+    const Q = {
+      doc: null, objs: {},
+      async connect() {
+        const tag = document.createElement("script");
+        tag.src = "https://cdn.jsdelivr.net/npm/@qlik/embed-web-components@1/dist/index.min.js";
+        tag.crossOrigin = "anonymous";
+        Object.assign(tag.dataset, cfg.authType === "anonymous"
+          ? { host: cfg.host, clientId: cfg.clientId, accessCode: cfg.accessCode, authType: "anonymous" }
+          : { host: cfg.host, clientId: cfg.clientId, redirectUri: cfg.redirectUri, accessTokenStorage: "session" });
+        document.head.appendChild(tag);
+
+        // Qlik selections bar on each tab that has a [data-selbar] slot (they share one session)
+        const bars = [...document.querySelectorAll("[data-selbar]")].map(slot => {
+          const el = document.createElement("qlik-embed");
+          el.setAttribute("ui", "analytics/selections");
+          el.setAttribute("app-id", cfg.appId);
+          el.setAttribute("context___json", JSON.stringify({ theme: cfg.theme }));
+          slot.appendChild(el);
+          return el;
+        });
+        const sel = bars[0];
+
+        document.querySelectorAll(".q-slot:not([data-lazy])").forEach(s => this.embedSlot(s));
+
+        await customElements.whenDefined("qlik-embed");
+        const api = await sel.getRefApi();
+        this.doc = await api.getDoc();
+      },
+      embedSlot(s) {
+          const el = document.createElement("qlik-embed");
+          el.setAttribute("ui", "analytics/chart");
+          el.setAttribute("app-id", cfg.appId);
+          el.setAttribute("object-id", cfg.objects[s.dataset.object]);
+          el.setAttribute("context___json", JSON.stringify({ theme: cfg.theme }));
+          el.className = s.className.replace("q-slot", "").trim();
+          s.replaceWith(el);
+          return el;
+      },
+      // Latest day within the current selection (same logic as the app's "Staff in Red Band (Latest Day)" measure)
+      LATEST: `{<[Fact Type]={'Wellbeing'},%DateKey={"$(=Max({<[Fact Type]={'Wellbeing'}>} %DateKey))"}>}`,
+      dim: f => ({ qDef: { qFieldDefs: [f] }, qNullSuppression: true }),
+      lib: name => ({ qDef: { qDef: `[${name}]`, qLabel: name } }),   // master measure by name
+      exp: e => ({ qDef: { qDef: e } }),
+      async cube(key, def, onData) {
+        if (this.objs[key]) { try { await this.doc.destroySessionObject(this.objs[key].id); } catch (e) {} }
+        const width = def.qDimensions.length + def.qMeasures.length;
+        const height = def.qHeight || Math.floor(9000 / width); delete def.qHeight;
+        const obj = await this.doc.createSessionObject({ qInfo: { qType: "wb-cube" }, qHyperCubeDef: Object.assign({
+          qSuppressZero: true, qSuppressMissing: true,
+          qInitialDataFetch: [{ qTop: 0, qLeft: 0, qWidth: width, qHeight: height }] }, def) });
+        this.objs[key] = obj;
+        const pull = async () => {
+          const l = await obj.getLayout();
+          const m = (l.qHyperCube.qDataPages[0] || { qMatrix: [] }).qMatrix;
+          onData(m.map(r => r.map(c => ({ n: c.qIsNull || isNaN(c.qNum) ? null : c.qNum, t: c.qText }))));
+        };
+        obj.on("changed", () => pull().catch(console.error));
+        await pull();
+      },
+      overview(cb) {
+        const L = cfg.measures;
+        this.cube("kpis", { qDimensions: [], qMeasures: [L.headcount, L.redToday, L.welfareOnTime, L.avgStress, L.avgFatigue, L.sicknessPct].map(this.lib)
+          .concat(this.exp("Date(Max({<[Fact Type]={'Wellbeing'}>} Date))")) }, rows => {
+          const r = rows[0] || [];
+          cb.kpis({ head: r[0]?.n, red: r[1]?.n, welfare: r[2]?.n, stress: r[3]?.n, fatigue: r[4]?.n, sick: r[5]?.n, asOf: r[6]?.t });
+        });
+        this.cube("trend", { qDimensions: [this.dim("Month Year")], qMeasures: [this.lib(L.pctAmber), this.lib(L.pctRed)],
+          qInterColumnSortOrder: [0] }, rows => cb.trend(rows.map(r => ({ label: r[0].t, a: r[1].n, r: r[2].n }))));
+        this.cube("service", { qDimensions: [this.dim("Service Line")],
+          qMeasures: [L.avgStress, L.avgFatigue, L.pctRed, L.overrunPct, L.missedBreaks].map(this.lib) },
+          rows => cb.service(rows.map(r => ({ name: r[0].t, stress: r[1].n, fatigue: r[2].n, red: r[3].n, overrun: r[4].n, breaks: r[5].n }))
+            .sort((a, b) => (b.stress ?? 0) - (a.stress ?? 0))));
+        this.cube("serviceTrend", { qDimensions: [this.dim("Month Year"), this.dim("Service Line")], qMeasures: [this.lib(L.avgStress)],
+          qInterColumnSortOrder: [0, 1], qMode: "S" }, rows => cb.serviceTrend(rows.map(r => ({ label: r[0].t, key: r[0].n, series: r[1].t, v: r[2].n }))));
+        const W = this.LATEST;
+        const watch = { qDimensions: [this.dim(cfg.staffField)], qMeasures: [
+            this.exp(`MaxString(${W} [Staff Name])`), this.exp(`MaxString(${W} [Role])`), this.exp(`MaxString(${W} [Site])`),
+            this.exp(`MaxString(${W} [Service Line])`), this.exp(`Avg(${W} [Stress Score])`), this.exp(`Avg(${W} [Fatigue Index])`),
+            this.exp(`MaxString(${W} [Risk Band])`)],
+          qInterColumnSortOrder: [5, 0], qHeight: cfg.watchListSize };
+        watch.qMeasures[4].qSortBy = { qSortByNumeric: -1 };
+        this.cube("watch", watch, rows => cb.watch(rows.map(r => ({ id: r[0].t, name: r[1].t, role: r[2].t, site: r[3].t,
+          service: r[4].t, stress: r[5].n, fatigue: r[6].n, band: r[7].t }))));
+      },
+      // Clear anything left in this session, then select and lock the role's scope
+      async applyScope() {
+        try { await this.doc.unlockAll(); await this.doc.clearAll(); } catch (e) { console.warn("Could not reset selections", e); }
+        if (!SCOPE.field) return;
+        const f = await this.doc.getField(SCOPE.field);
+        await f.selectValues(SCOPE.values.map(v => ({ qText: v })), false, false);
+        await f.lock();
+      },
+      async clearStaffSelections() {
+        for (const f of [cfg.staffField, "Staff Name", "Staff Member"]) {
+          try { const fld = await this.doc.getField(f); await fld.clear(); } catch (e) { console.warn("Could not clear", f, e); }
+        }
+      },
+      staffList(cb) {
+        // Everyone with wellbeing records in the current selection (follows filters and date range)
+        const S = "{<[Fact Type]={'Wellbeing'}>}";
+        this.cube("staffList", { qDimensions: [this.dim(cfg.staffField)],
+          qMeasures: [this.exp(`MaxString(${S} [Staff Name])`), this.exp(`MaxString(${S} [Service Line])`)], qHeight: 3000 },
+          rows => cb(rows.map(r => ({ id: r[0].t, name: r[1].t, service: r[2].t }))));
+      },
+      // Fires with a Staff ID when selections in Qlik narrow the app to exactly one staff member
+      watchSingle(cb) {
+        const sel = ["Staff ID", "Staff Name", "Staff Member"].map(f => `GetSelectedCount([${f}])`).join("+");
+        this.cube("single", { qDimensions: [], qSuppressZero: false,
+          qMeasures: [this.exp(`If(Count(DISTINCT [${cfg.staffField}])=1 and (${sel})>0, Only([${cfg.staffField}]))`)] },
+          rows => { const v = rows[0] && rows[0][0]; cb(v && v.t && v.t !== "-" ? v.t : null); });
+      },
+      person(id, cb) {
+        const sid = id.replace(/'/g, "''");
+        // {1<...>}: the drill-down always shows the person's latest 28 days, whatever is selected
+        const P = (ft, extra = "") => `{1<[${cfg.staffField}]={'${sid}'},[Fact Type]={'${ft}'}${extra}>}`;
+        const WL = P("Wellbeing", ",[Latest Day Flag]={1}"), W28 = P("Wellbeing", ",[Last 28 Days Flag]={1}"), S28 = P("Shift", ",[Last 28 Days Flag]={1}");
+        const f = ["Staff Name","Role","Staff Group","Pay Band","Contract Type","FTE","Rota Line","Start Date","Team","Team Leader","Site","Service Line","Operating Area"];
+        this.cube("pProfile", { qDimensions: [], qMeasures: [
+            ...f.map(x => this.exp(x === "Start Date" ? `Date(Max(${WL} [Start Date]),'DD/MM/YYYY')` : `MaxString(${WL} [${x}])`)),
+            ...["Stress Score","Fatigue Index","Hours 7d","Hours 28d","Consecutive Shifts","Nights 7d","Quick Returns 28d","Overrun Mins 28d","Trauma Exposures 28d"]
+              .map(x => this.exp(`Avg(${WL} [${x}])`)),
+            this.exp(`MaxString(${WL} [Risk Band])`),
+            ...["Shift Count","Worked Hours","Overrun Flag","Missed Breaks","Overtime Flag","Difficult Calls","Traumatic Exposures","Jobs or Calls"]
+              .map(x => this.exp(`Sum(${S28} [${x}])`))
+          ] }, rows => {
+          const r = rows[0]; if (!r) return cb.profile(null);
+          const t = i => r[i].t === "-" ? "" : r[i].t, n = i => r[i].n, o = f.length;
+          cb.profile({ id, name: t(0), role: t(1), group: t(2), band: t(3), contract: t(4), fte: t(5), rota: t(6), start: t(7),
+            team: t(8), leader: t(9), site: t(10), service: t(11), area: t(12),
+            stress: n(o), fatigue: n(o+1), h7: n(o+2), h28: n(o+3), consec: n(o+4), nights: n(o+5), quick: n(o+6), overrun: n(o+7), trauma: n(o+8),
+            risk: t(o+9), shifts: n(o+10), hours: n(o+11), overruns: n(o+12), breaks: n(o+13), overtime: n(o+14), difficult: n(o+15),
+            exposures: n(o+16), jobs: n(o+17) });
+        });
+        this.cube("pDaily", { qDimensions: [this.dim("Date")], qMeasures: [
+            this.exp(`Avg(${W28} [Stress Score])`), this.exp(`Avg(${W28} [Fatigue Index])`),
+            this.exp(`Sum(${S28} [Worked Hours])`), this.exp(`MaxString(${S28} [Shift Type])`), this.exp(`MaxString(${W28} [Risk Band])`)],
+          qInterColumnSortOrder: [0] }, rows => cb.daily(rows.map(r => ({ date: r[0].t, stress: r[1].n, fatigue: r[2].n, hours: r[3].n, type: r[4].t, band: r[5].t }))));
+        const WC = P("Welfare Check");
+        const raised = Object.assign(this.exp(`Timestamp(Max(${WC} [Welfare Raised]),'DD/MM/YYYY hh:mm')`), { qSortBy: { qSortByNumeric: -1 } });
+        this.cube("pWelfare", { qDimensions: [this.dim("Welfare Check ID")], qMeasures: [
+            raised, this.exp(`MaxString(${WC} [Welfare Trigger])`), this.exp(`MaxString(${WC} [Welfare Status])`),
+            this.exp(`MaxString(${WC} [Welfare Outcome])`), this.exp(`MaxString(${WC} [Check Assigned To])`)],
+          qInterColumnSortOrder: [1, 0] }, rows => cb.welfare(rows.map(r => ({ id: r[0].t, raised: r[1].t, trigger: r[2].t, status: r[3].t, outcome: r[4].t, assigned: r[5].t }))));
+      }
+    };
+
+    // ---------- Demo data (preview without a tenant) ----------
+    const D = (() => {
+      const first = ["Steve","George","Jack","Emily","Harry","Arjun","Isla","Sophie","Olivia","Liam","Amara","Noah","Grace","Ethan","Mia","Ruby","Oscar","Leah","Kai","Zara","Toby","Nina","Sam","Erin","Ravi"];
+      const last  = ["Young","Martin","Thompson","Walker","Young","Thompson","Jones","Clarke","Patel","Hughes","Okafor","Evans","Owusu","Wright","Shah","Ward","Bell","Price","Reid","Khan","Lowe","Hart","Burrows","Doyle","Mehta"];
+      const roles = [["Dispatcher","Northern Emergency Operations Centre","999 emergency operations centre"],
+                     ["NHS 111 clinical advisor","NHS 111 Centre North","NHS 111"],["Paramedic","Station 12","Emergency crews"],
+                     ["Emergency care assistant","Station 4","Emergency crews"],["Specialist paramedic","Station 9","Solo response"],
+                     ["PTS booking agent","PTS Hub South","Patient transport bookings"]];
+      const rng = seed => { let h = 0; for (const c of seed) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+        return () => (h = (h * 1664525 + 1013904223) >>> 0) / 4294967296; };
+      const staff = first.map((f, i) => { const ro = roles[i % roles.length];
+        return { id: "S00" + (1240 + i * 37), name: `${f} ${last[i]}`, role: ro[0], site: ro[1], service: ro[2],
+                 stress: Math.max(12, 100 - i * 3.6), fatigue: Math.max(20, 62 - i * 1.4) }; });
+      staff.forEach(s => s.band = bandOf(s.stress));
+      // Demo-only org attributes so role scoping can be previewed
+      const counties = ["Oxfordshire", "Hampshire", "Buckinghamshire", "Hampshire", "Berkshire"];
+      staff.forEach((s, i) => { s.county = counties[i % counties.length];
+        s.leader = (R.teamLeaders[i % Math.max(1, R.teamLeaders.length)] || {}).name; });
+      R.staff.forEach((p, i) => { if (!staff.some(s => s.id === p.id)) { const t = staff[i * 3 % staff.length];
+        staff.push({ ...t, id: p.id, name: p.name }); } });
+      const months = ["Dec 2025","Jan 2026","Feb 2026","Mar 2026","Apr 2026","May 2026","Jun 2026","Jul 2026","Aug 2026","Sep 2026","Oct 2026","Nov 2026"];
+      const services = [["999 emergency operations centre",44.1,40.2,.14,.22,.41],["NHS 111",39.8,37.5,.11,.18,.36],["Emergency crews",36.2,43.8,.08,.31,.52],
+                        ["Solo response",31.5,39.1,.06,.27,.33],["Patient transport bookings",24.9,28.4,.03,.06,.12]];
+      const season = [1.08,1.18,1.12,1.0,.93,.88,.86,.9,.88,.95,1.02,1.1];
+      return {
+        overview(cb) {
+          cb.kpis({ head: 2412, red: 186, welfare: 0.83, stress: 34.6, fatigue: 38.9, sick: 0.068, asOf: "30/11/2026" });
+          const a = [.27,.31,.29,.24,.21,.19,.18,.2,.19,.22,.25,.28], r = [.09,.13,.11,.08,.06,.05,.05,.06,.06,.07,.09,.11];
+          cb.trend(months.map((label, i) => ({ label, a: a[i], r: r[i] })));
+          cb.service(services.map(([name, stress, fatigue, red, overrun, breaks]) => ({ name, stress, fatigue, red, overrun, breaks })));
+          cb.serviceTrend(months.flatMap((label, i) => services.map(([series, s]) => ({ label, key: i, series, v: s * season[i] }))));
+          cb.watch(staff.filter(inScope));
+        },
+        staffList(cb) { cb(staff.filter(inScope).map(s => ({ id: s.id, name: s.name, service: s.service }))); },
+        watchSingle() {},
+        person(id, cb) {
+          const s = staff.find(x => x.id === id) || { ...staff[0], id };
+          const r = rng(id), days = [];
+          let st = s.stress - 14, fa = s.fatigue - 15; const cyc = Math.floor(r() * 8);
+          for (let i = 0; i < 28; i++) {
+            const pos = (i + cyc) % 8, on = pos < 4, type = on ? (pos < 2 ? "Day" : "Night") : null;
+            const hours = on ? 12 + Math.round(r() * 30) / 100 : 0;
+            st = Math.max(5, Math.min(100, st + (on ? 4 + r() * 4 : -6)));
+            fa = Math.max(10, Math.min(95, fa + (on ? (type === "Night" ? 7 : 3) : -5) + (r() - .5) * 4));
+            days.push({ date: new Date(2026, 10, 3 + i).toLocaleDateString("en-GB"), stress: st, fatigue: fa, hours, type, band: bandOf(st) });
+          }
+          Object.assign(days[27], { stress: s.stress, fatigue: s.fatigue, band: s.band });
+          const worked = days.filter(d => d.hours), hrs = worked.reduce((a, d) => a + d.hours, 0);
+          cb.profile({ id, name: s.name, role: s.role, group: /crews|Solo/.test(s.service) ? "Registered ambulance" : "Control room",
+            band: "Band 5", contract: "Permanent", fte: "1", rota: "L3", start: "14/03/2019", team: s.site + " Blue Watch",
+            leader: "Isla Turner", site: s.site, service: s.service, area: "North",
+            stress: s.stress, fatigue: s.fatigue, h7: 48.6, h28: hrs, consec: 4, nights: 2,
+            quick: Math.round(r() * 4), overrun: Math.round(60 + r() * 200), trauma: Math.round(r() * 5), risk: s.band,
+            shifts: worked.length, hours: hrs, overruns: Math.round(r() * 6), breaks: Math.round(r() * 9),
+            overtime: Math.round(r() * 3), difficult: /999|111|transport/.test(s.service) ? Math.round(10 + r() * 30) : 0,
+            exposures: Math.round(r() * 6), jobs: Math.round(worked.length * (/999|111/.test(s.service) ? 38 : 6)) });
+          cb.daily(days);
+          cb.welfare(s.stress >= cfg.stressRed ? [
+            { id: "WC-" + id.slice(-4) + "-2", raised: "24/11/2026 08:15", trigger: "Sustained red band", status: "Open", outcome: "", assigned: "Isla Turner" },
+            { id: "WC-" + id.slice(-4) + "-1", raised: "02/10/2026 19:40", trigger: "Traumatic incident", status: "Completed", outcome: "Support offered – accepted", assigned: "Isla Turner" }] : []);
+        }
+      };
+    })();
+
+    const SRC = LIVE ? Q : D;
+
+    /* ================================================================
+       RENDERERS (SVG and HTML, no chart library)
+       ================================================================ */
+    function lineChart(el, labels, series, opts = {}) {
+      el._chart = [labels, series, opts];
+      const W = Math.max(560, el.clientWidth || 900), H = 260, L = 44, R = 16, T = 12, B = 30, n = labels.length;
+      if (!n) { el.innerHTML = `<p class="q-empty">No data for the current selection.</p>`; return; }
+      const all = series.flatMap(s => s.values).filter(v => v != null);
+      const max = opts.max ?? (Math.max(...all) * 1.15 || 1);
+      const x = i => L + (n === 1 ? (W - L - R) / 2 : i * (W - L - R) / (n - 1)), y = v => T + (H - T - B) * (1 - v / max);
+      const fmtY = opts.fmtY || (v => fmt(v));
+      let g = "";
+      (opts.bands || []).forEach(b => { const top = y(Math.min(b.to, max)); g += `<rect x="${L}" width="${W - L - R}" y="${top}" height="${y(b.from) - top}" fill="${b.color}"/>`; });
+      for (let k = 0; k <= 5; k++) { const v = max * k / 5;
+        g += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#EAEBEC"/><text x="${L - 8}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="#54565A">${fmtY(v)}</text>`; }
+      const step = Math.ceil(n / 12);
+      labels.forEach((lb, i) => { if (i % step === 0 || i === n - 1)
+        g += `<text x="${x(i)}" y="${H - 8}" font-size="11" text-anchor="middle" fill="#54565A">${esc(lb)}</text>`; });
+      series.forEach(s => {
+        const pts = s.values.map((v, i) => v == null ? null : `${x(i).toFixed(1)},${y(v).toFixed(1)}`).filter(Boolean).join(" ");
+        g += `<polyline points="${pts}" fill="none" stroke="${s.color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+        s.values.forEach((v, i) => { if (v != null) g += `<circle cx="${x(i)}" cy="${y(v)}" r="${i === n - 1 ? 4.5 : 2.5}" fill="${s.color}"><title>${esc(s.name ? s.name + " · " : "")}${esc(labels[i])}: ${fmtY(v)}</title></circle>`; });
+      });
+      el.innerHTML = `<svg class="q-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label || "Line chart")}">${g}</svg>`;
+    }
+
+    let watchRows = [];
+    const renderOverview = {
+      kpis(k) {
+        $("kHead").textContent = fmt(k.head); $("kRed").textContent = fmt(k.red); $("kWelfare").textContent = pct(k.welfare, 0);
+        $("kStress").textContent = fmt(k.stress, 1); $("kFatigue").textContent = fmt(k.fatigue, 1); $("kSick").textContent = pct(k.sick, 1);
+        $("kAsOf").textContent = $("footAsOf").textContent = k.asOf ? `Data up to ${k.asOf}` : "";
+        $("redCount").hidden = !k.red; $("redCount").textContent = fmt(k.red);
+      },
+      trend(rows) {
+        lineChart($("trendChart"), rows.map(r => r.label), [
+          { name: "Amber", values: rows.map(r => r.a), color: C.amber }, { name: "Red", values: rows.map(r => r.r), color: C.red }],
+          { fmtY: v => Math.round(v * 100) + "%", label: "Share of staff days in amber and red by month" });
+      },
+      service(rows) {
+        const thr = cfg.stressAmber;
+        $("serviceBars").innerHTML = `<div class="q-bars__h">Service line</div><div class="q-bars__h">Pressure score</div><div class="q-bars__h">Fatigue index</div>
+          <div class="q-bars__h num">Days in red</div><div class="q-bars__h num">Overruns</div><div class="q-bars__h num">Missed breaks / shift</div>` +
+          rows.map(r => `<div class="q-bars__name">${esc(r.name)}</div>
+              <div class="q-bar" title="Pressure ${fmt(r.stress, 1)}"><span style="width:${Math.min(100, r.stress)}%;background:${C.blue}"></span><b style="left:${thr}%"></b></div>
+              <div class="q-bar" title="Fatigue ${fmt(r.fatigue, 1)}"><span style="width:${Math.min(100, r.fatigue)}%;background:${C.green}"></span></div>
+              <div class="num">${pct(r.red)}</div><div class="num">${pct(r.overrun, 0)}</div><div class="num">${fmt(r.breaks, 2)}</div>`).join("");
+      },
+      serviceTrend(rows) {
+        const labels = [...new Map(rows.map(r => [r.label, r.key])).entries()].sort((a, b) => a[1] - b[1]).map(e => e[0]);
+        const names = [...new Set(rows.map(r => r.series))];
+        const series = names.map((nm, i) => ({ name: nm, color: SEQ[i % SEQ.length],
+          values: labels.map(lb => (rows.find(r => r.label === lb && r.series === nm) || {}).v ?? null) }));
+        $("serviceLegend").innerHTML = series.map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}</span>`).join("");
+        lineChart($("serviceTrend"), labels, series, { label: "Average pressure score by month and service line",
+          bands: [{ from: cfg.stressAmber, to: cfg.stressRed, color: "rgba(229,154,28,.08)" }] });
+      },
+      watch(rows) {
+        watchRows = rows;
+        $("watchList").innerHTML = rows.length ? rows.map(p => `<tr data-staff="${esc(p.id)}" tabindex="0">
+          <td>${esc(p.id)}</td><td>${esc(p.name)}</td><td>${esc(p.role)}</td><td>${esc(p.site)}</td><td>${esc(p.service)}</td>
+          <td class="num">${fmt(p.stress, 1)}</td><td class="num">${fmt(p.fatigue, 1)}</td>
+          <td><span class="q-tag q-tag--${tagCls(p.band)}">${esc(p.band)}</span></td></tr>`).join("")
+          : `<tr><td colspan="8" class="q-empty">No staff for the current selection.</td></tr>`;
+      }
+    };
+
+    let dailyCache = [];
+    const renderPerson = {
+      profile(p) {
+        if (!p) { $("pName").textContent = "No record found"; return; }
+        $("pAvatar").textContent = (p.name || "?").split(" ").map(w => w[0]).join("").slice(0, 2);
+        $("pName").textContent = p.name || p.id;
+        $("staffTabName").textContent = p.name || p.id;
+        $("pMeta").textContent = [p.id, p.role, p.site, p.service].filter(Boolean).join(" · ");
+        const band = p.risk || bandOf(p.stress);
+        $("pTag").className = `q-tag q-tag--${tagCls(band)}`; $("pTag").textContent = `${band} band`;
+        $("pOpen").href = sheetUrl(cfg.sheets.teamLeader.id, { field: cfg.staffField, value: p.id });
+        $("pkStress").textContent = fmt(p.stress, 1);
+        $("pkFatigue").textContent = fmt(p.fatigue, 1);
+        $("pkHours").textContent = fmt(p.h7, 1);
+        $("pkHours28").textContent = `${fmt(p.h28, 1)} hours in 28 days`;
+        $("pkQuick").textContent = fmt(p.quick);
+        const dl = rows => rows.filter(r => r[1] !== "" && r[1] != null && r[1] !== "–").map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+        $("pProfile").innerHTML = dl([["Role", p.role], ["Staff group", p.group], ["Pay band", p.band], ["Contract", p.contract], ["FTE", p.fte],
+          ["Rota line", p.rota], ["Team", p.team], ["Team leader", p.leader], ["Site", p.site], ["Area", p.area], ["Start date", p.start]]);
+        $("pFactors").innerHTML = dl([["Consecutive shifts", fmt(p.consec)], ["Nights in last 7 days", fmt(p.nights)],
+          ["Overrun minutes (28d)", fmt(p.overrun)], ["Trauma exposures (28d)", fmt(p.trauma)],
+          ["Shifts worked (28d)", fmt(p.shifts)], ["Late finishes (28d)", fmt(p.overruns)], ["Missed breaks (28d)", fmt(p.breaks)],
+          ["Overtime shifts (28d)", fmt(p.overtime)], ["Jobs or calls (28d)", fmt(p.jobs)],
+          ...(p.difficult ? [["Difficult calls (28d)", fmt(p.difficult)]] : [])]);
+        this._latest = p; this._deltas();
+      },
+      daily(rows) {
+        dailyCache = rows;
+        lineChart($("personChart"), rows.map(r => r.date.slice(0, 5)), [
+          { name: "Pressure", values: rows.map(r => r.stress), color: C.blue }, { name: "Fatigue", values: rows.map(r => r.fatigue), color: C.green }],
+          { max: 100, label: "Pressure and fatigue over 28 days",
+            bands: [{ from: cfg.stressAmber, to: cfg.stressRed, color: "rgba(229,154,28,.10)" }, { from: cfg.stressRed, to: 100, color: "rgba(200,57,47,.07)" }] });
+        $("pShifts").innerHTML = rows.map(d => {
+          const cls = !d.hours ? "rest" : (d.band || "green").toLowerCase();
+          const lbl = d.hours ? `${fmt(d.hours)}<small>${(d.type || "")[0] || ""}</small>` : "–";
+          return `<div class="q-day q-day--${cls}" title="${esc(d.date)}: ${d.hours ? fmt(d.hours, 1) + " h " + (d.type || "") : "no shift"} · ${esc(d.band || "–")} band">${lbl}</div>`;
+        }).join("");
+        this._deltas();
+      },
+      _deltas() {
+        if (!this._latest || dailyCache.length < 8) return;
+        const wk = dailyCache[dailyCache.length - 8];
+        const set = (id, now, then) => { const d = now - then;
+          $(id).innerHTML = `<span class="${d > 0 ? "q-up-bad" : "q-down-good"}">${d > 0 ? "▲" : "▼"} ${fmt(Math.abs(d), 1)}</span> on 7 days ago`; };
+        if (wk.stress != null) set("pkStressD", this._latest.stress, wk.stress);
+        if (wk.fatigue != null) set("pkFatigueD", this._latest.fatigue, wk.fatigue);
+      },
+      welfare(rows) {
+        $("pWelfare").innerHTML = rows.length ? rows.map(w => `<tr><td>${esc(w.id)}</td><td>${esc(w.raised)}</td><td>${esc(w.trigger)}</td>
+          <td><span class="q-tag q-tag--${w.status === "Overdue" ? "red" : w.status === "Open" ? "amber" : "green"}">${esc(w.status)}</span></td>
+          <td>${esc(w.outcome)}</td><td>${esc(w.assigned)}</td></tr>`).join("")
+          : `<tr><td colspan="6" class="q-empty">No welfare checks raised.</td></tr>`;
+      }
+    };
+
+    /* ---- Tabs & routing ---- */
+    const go = hash => { location.hash = hash; };
+    document.querySelectorAll(".q-tab").forEach(t => t.addEventListener("click", () =>
+      go(t.dataset.tab === "staff" ? `#/staff/${encodeURIComponent(currentPerson)}` : `#/${t.dataset.tab}`)));
+    document.querySelector('[role="tablist"]').addEventListener("keydown", e => {
+      if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+      const tabs = [...document.querySelectorAll(".q-tab")].filter(t => t.offsetParent !== null), i = tabs.indexOf(document.activeElement);
+      const next = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]; next.focus(); next.click();
+    });
+    $("watchList").addEventListener("click", e => { const tr = e.target.closest("tr[data-staff]"); if (tr) go(`#/staff/${encodeURIComponent(tr.dataset.staff)}`); });
+    $("watchList").addEventListener("keydown", e => { const tr = e.target.closest("tr[data-staff]"); if (tr && e.key === "Enter") go(`#/staff/${encodeURIComponent(tr.dataset.staff)}`); });
+    /* ---- Filter toggles: the filter pane takes the chart's place ---- */
+    document.querySelectorAll(".q-filter-toggle").forEach(btn => {
+      const title = $(btn.dataset.titleEl), sub = $(btn.dataset.subEl);
+      const chartTitle = title.textContent, chartSub = sub.textContent;
+      btn.addEventListener("click", () => {
+        const filters = $(btn.dataset.filters), chart = $(btn.dataset.chart);
+        const open = filters.hidden;                       // currently closed -> open it
+        filters.hidden = !open;
+        chart.hidden = open;
+        btn.setAttribute("aria-expanded", open);
+        btn.querySelector("span").textContent = open ? "Show chart" : "Filters";
+        title.textContent = open ? "Filters" : chartTitle;
+        sub.textContent = open ? "Selections apply to every tab" : chartSub;
+        if (open) {
+          // Create the Qlik filter pane the first time it is visible, so it can measure its space
+          const lazy = filters.querySelector(".q-slot[data-lazy]");
+          if (lazy && LIVE && Q.doc) Q.embedSlot(lazy);
+          requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+        } else {
+          redrawCharts();
+        }
+      });
+    });
+
+    /* ---- Staff dropdown ---- */
+    let staffIndex = new Map();
+    function renderStaffList(rows) {
+      staffIndex = new Map(rows.map(r => [r.id, r]));
+      const groups = {};
+      rows.slice().sort((a, b) => (a.name || "").localeCompare(b.name || ""))
+        .forEach(r => (groups[r.service || "Other"] ||= []).push(r));
+      const sel = $("staffSelect"), keep = currentPerson;
+      sel.innerHTML = `<option value="">${rows.length ? `Select a staff member (${rows.length.toLocaleString("en-GB")} in selection)…` : "No staff in current selection"}</option>` + Object.keys(groups).sort().map(g =>
+        `<optgroup label="${esc(g)}">${groups[g].map(r => `<option value="${esc(r.id)}">${esc(r.name || r.id)} (${esc(r.id)})</option>`).join("")}</optgroup>`).join("");
+      if (keep && !staffIndex.has(keep)) sel.insertAdjacentHTML("beforeend", `<option value="${esc(keep)}">${esc($("staffTabName").textContent || keep)}</option>`);
+      sel.value = keep || "";
+    }
+    $("staffSelect").addEventListener("change", e => e.target.value ? openPerson(e.target.value) : clearPerson());
+    document.querySelectorAll("[data-clear-person]").forEach(b => b.addEventListener("click", clearPerson));
+    let personFromQlik = false;     // true when the drill-down was opened by a one-person selection in Qlik
+    function openPerson(id, fromQlik = false) { personFromQlik = fromQlik; go(`#/staff/${encodeURIComponent(id)}`); }
+    function clearPerson() {
+      if (STAFF_ONLY) return;
+      // If a Qlik selection opened this person, clear that selection too, or the page would look "stuck" on them
+      if (personFromQlik && LIVE && Q.doc) Q.clearStaffSelections();
+      personFromQlik = false;
+      currentPerson = null; $("staffSelect").value = "";
+      $("staffClear").hidden = true; $("staffTabWrap").hidden = true;
+      go("#/overview"); route();
+    }
+
+    // Charts size to their container; redraw when a tab becomes visible or the window resizes
+    const redrawCharts = () => document.querySelectorAll("[data-panel]:not([hidden]) [id]").forEach(el => { if (el._chart) lineChart(el, ...el._chart); });
+    let rT; window.addEventListener("resize", () => { clearTimeout(rT); rT = setTimeout(redrawCharts, 150); });
+
+    let currentPerson = null, ready = false;
+    function route() {
+      const parts = location.hash.replace(/^#\/?/, "").split("/");
+      if (STAFF_ONLY && !(parts[0] === "staff" && decodeURIComponent(parts[1] || "") === SCOPE.values[0])) {
+        history.replaceState(null, "", `#/staff/${encodeURIComponent(SCOPE.values[0])}`);
+        parts.splice(0, parts.length, "staff", SCOPE.values[0]);
+      }
+      let tab = ["overview", "services", "watch", "staff"].includes(parts[0]) ? parts[0] : "overview";
+      const id = tab === "staff" && parts[1] ? decodeURIComponent(parts[1]) : null;
+      if (tab === "staff" && !id) { history.replaceState(null, "", "#/overview"); tab = "overview"; }
+      if (id && ready && id !== currentPerson) {
+        currentPerson = id; dailyCache = []; renderPerson._latest = null;
+        const known = staffIndex.get(id);
+        $("staffTabName").textContent = known ? known.name : id;
+        $("staffSelect").value = staffIndex.has(id) ? id : "";
+        SRC.person(id, renderPerson);
+      }
+      $("staffTabWrap").hidden = !currentPerson;
+      $("staffClear").hidden = !currentPerson;
+      document.querySelectorAll(".q-tab").forEach(t => {
+        const on = t.dataset.tab === tab; t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1; });
+      document.querySelectorAll("[data-panel]").forEach(p => p.hidden = p.dataset.panel !== tab);
+      redrawCharts();
+    }
+    window.addEventListener("hashchange", route);
+
+    /* ---- Start ---- */
+    (async () => {
+      route();
+      if (LIVE) {
+        status("Connecting to Qlik Cloud…");
+        try { await Q.connect(); await Q.applyScope(); status(""); }
+        catch (e) { console.error(e); status("Couldn't connect to Qlik Cloud. Check the OAuth client's allowed origin and redirect URI.", true); return; }
+      } else {
+        document.querySelectorAll(".q-slot").forEach(s => s.innerHTML =
+          `<div class="q-placeholder"><span>Qlik filter pane<br><code>${esc(s.dataset.object)}</code></span></div>`);
+        status(MISSING
+          ? `Preview mode with demo data: the ${cfg.label} settings are incomplete (client ID not set).`
+          : "Preview mode with demo data. Host the page on a web server to connect to Qlik Cloud.", MISSING && location.protocol !== "file:");
+        document.querySelectorAll("[data-selbar]").forEach(s => s.innerHTML =
+          `<div class="q-placeholder q-placeholder--bar">Qlik selections bar – shows current selections when connected</div>`);
+      }
+      ready = true;
+      SRC.overview(renderOverview);
+      SRC.staffList(renderStaffList);
+      SRC.watchSingle(id => { if (id && id !== currentPerson) openPerson(id, true); });
+      route();
+    })();
+  })();
+  </script>
+</body>
+</html>

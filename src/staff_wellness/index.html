@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workforce Wellbeing – choose a role</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="qlik-wellbeing.css?v=8">
+  <script src="wellbeing-roles.js?v=1"></script>
+</head>
+<body>
+
+  <header class="q-header">
+    <div class="q-header__inner">
+      <a class="q-brand" href="index.html">
+        <span class="q-title">
+          <strong>Workforce Wellbeing</strong>
+          <span>Ambulance Service · fatigue and pressure insight</span>
+        </span>
+      </a>
+    </div>
+  </header>
+
+  <main class="l-main">
+    <div class="l-intro">
+      <p class="q-eyebrow">Get started</p>
+      <h1 class="q-h1">Who are you today?</h1>
+      <div class="q-underline" aria-hidden="true"></div>
+      <p class="q-lede">Choose a role to see the wellbeing dashboard the way that person would. Each role sees a different slice of the same Qlik app.</p>
+    </div>
+
+    <div class="l-grid">
+      <section class="l-card" style="--accent: var(--qlik-deep-blue)">
+        <p class="l-card__num">Role 1</p>
+        <h2>Executive</h2>
+        <p>The whole organisation: every area, station, control room and service line.</p>
+        <ul>
+          <li>Trends and service-line comparison</li>
+          <li>Organisation-wide watch list</li>
+          <li>Drill into any member of staff</li>
+        </ul>
+        <div class="l-card__actions">
+          <a class="q-btn" data-go="exec">Open as Executive</a>
+        </div>
+      </section>
+
+      <section class="l-card" style="--accent: var(--qlik-ocean)">
+        <p class="l-card__num">Role 2</p>
+        <h2>Operations Head</h2>
+        <p>Operations for one region, including its stations, control room and 111 centre.</p>
+        <ul id="regionList"></ul>
+        <div class="l-card__actions">
+          <div class="l-split" id="regionButtons"></div>
+        </div>
+      </section>
+
+      <section class="l-card" style="--accent: var(--qlik-green)">
+        <p class="l-card__num">Role 3</p>
+        <h2>Team Leader</h2>
+        <p>Their own teams: who needs a conversation, a welfare check or a rota change.</p>
+        <div class="l-card__actions">
+          <label class="q-visually-hidden" for="leaderSelect">Team leader</label>
+          <select id="leaderSelect"></select>
+          <span class="l-hint" id="leaderHint"></span>
+          <a class="q-btn" data-go="tl">Open as Team Leader</a>
+        </div>
+      </section>
+
+      <section class="l-card" style="--accent: var(--qlik-mint)">
+        <p class="l-card__num">Role 4</p>
+        <h2>Staff member</h2>
+        <p>One person's own wellbeing: their pressure, fatigue, shift pattern and welfare checks.</p>
+        <div class="l-card__actions">
+          <label class="q-visually-hidden" for="staffSelect">Staff member</label>
+          <select id="staffSelect"></select>
+          <span class="l-hint" id="staffHint"></span>
+          <a class="q-btn" data-go="staff">Open as staff member</a>
+        </div>
+      </section>
+    </div>
+
+    <p class="l-note">Roles here are for demonstration. They narrow what the dashboard shows by locking selections in Qlik; they don't restrict access to data. In production, the same scopes would come from section access in the Qlik app.</p>
+  </main>
+
+  <footer class="q-footer">
+    <div class="q-powered">
+      <div class="q-powered__brand">
+        <span class="q-powered__label">Powered by</span>
+        <img src="assets/qlik-logo.png" alt="Qlik">
+      </div>
+      <div class="q-powered__text">
+        <h2>Built on Qlik Cloud Analytics</h2>
+        <p>One governed Qlik app serves every role. Each person sees the slice that matters to them, from the whole organisation down to their own shifts.</p>
+      </div>
+      <div></div>
+    </div>
+    <div class="q-footer__inner">
+      <span>Demonstration only – all staff data is synthetic.</span>
+      <span id="footTenant"></span>
+    </div>
+  </footer>
+
+  <script>
+  (function () {
+    const R = window.WB_ROLES;
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+    // Regions
+    $("regionList").innerHTML = Object.values(R.regions)
+      .map(r => `<li><strong>${esc(r.label)}:</strong> ${r.counties.map(esc).join(", ")}</li>`).join("");
+    $("regionButtons").innerHTML = Object.entries(R.regions)
+      .map(([k, r]) => `<a class="q-btn" data-go="ops" data-region="${esc(k)}">${esc(r.label)}</a>`).join("");
+
+    // People
+    $("leaderSelect").innerHTML = R.teamLeaders.map((t, i) => `<option value="${i}">${esc(t.name)}</option>`).join("");
+    $("staffSelect").innerHTML = R.staff.map((s, i) => `<option value="${i}">${esc(s.name)} (${esc(s.id)})</option>`).join("");
+    const hints = () => {
+      $("leaderHint").textContent = (R.teamLeaders[$("leaderSelect").value] || {}).note || "";
+      $("staffHint").textContent  = (R.staff[$("staffSelect").value] || {}).note || "";
+    };
+    $("leaderSelect").addEventListener("change", () => { hints(); links(); });
+    $("staffSelect").addEventListener("change", () => { hints(); links(); });
+
+    // Build the dashboard links for the chosen tenant and people
+    function links() {
+      document.querySelectorAll("[data-go]").forEach(a => {
+        const role = a.dataset.go;
+        let q = `role=${role}`;
+        if (role === "ops")   q += `&region=${encodeURIComponent(a.dataset.region)}`;
+        if (role === "tl")    q += `&leader=${encodeURIComponent(R.teamLeaders[$("leaderSelect").value].name)}`;
+        if (role === "staff") q += `&staff=${encodeURIComponent(R.staff[$("staffSelect").value].id)}`;
+        a.href = `staff_wellness.html?${q}`;
+      });
+      $("footTenant").textContent = "Public demo – no sign-in needed";
+    }
+
+    hints(); links();
+  })();
+  </script>
+</body>
+</html>
