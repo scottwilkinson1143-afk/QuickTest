@@ -178,3 +178,26 @@ button.tile .go { font-size: 12px; font-weight: 600; color: var(--deep-blue); ma
 /* Demonstrator disclaimer under the top bar */
 .demo-banner { background: var(--ice); color: var(--midnight); font-size: 13px; font-weight: 500; border-bottom: 1px solid #b9dcf3; }
 .demo-banner .wrap { padding-top: 8px; padding-bottom: 8px; }
+
+/* Launcher page */
+.stack-l { display: flex; flex-direction: column; gap: 32px; }
+.seg-block { display: flex; flex-direction: column; gap: 12px; }
+.seg-head h2 { margin: 0 0 6px; }
+.seg-head h2 .pill { font-size: 14px; padding: 6px 12px; }
+.seg-head p { margin: 2px 0; max-width: 900px; }
+.acct-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+a.card.acct { display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: var(--charcoal); border: 1px solid var(--pebble); transition: border-color .15s, box-shadow .15s; }
+a.card.acct:hover, a.card.acct:focus-visible { border-color: var(--deep-blue); box-shadow: 0 4px 14px rgba(24, 39, 69, .12); outline: none; }
+.acct-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.acct-head h3 { margin: 0; font-size: 17px; color: var(--midnight); }
+.acct-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--pebble); }
+.acct-foot .go { color: var(--deep-blue); font-weight: 600; font-size: 14px; white-space: nowrap; }
+.layout-pick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.seg-toggle { display: inline-flex; border: 1px solid var(--pebble); border-radius: 8px; overflow: hidden; background: #fff; }
+.seg-toggle button { min-height: 38px; padding: 0 14px; border: none; background: none; font: 500 14px Inter, sans-serif; color: var(--gray); cursor: pointer; }
+.seg-toggle button[aria-checked="true"] { background: var(--deep-blue); color: #fff; }
+.seg-toggle button:focus-visible { outline: 2px solid var(--deep-blue); outline-offset: -2px; }
+/* Log off button in the portal header */
+.who { display: flex; align-items: center; gap: 14px; }
+.logoff { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #2e4a70; color: #fff; text-decoration: none; font-weight: 600; font-size: 13px; white-space: nowrap; }
+.logoff:hover, .logoff:focus-visible { background: var(--deep-blue); }

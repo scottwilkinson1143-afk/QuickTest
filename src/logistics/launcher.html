@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer Portal: choose an account</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script src="config.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#10cfc9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg>
+      <span>[Carrier] Customer Portal</span>
+    </div>
+  </div>
+  <div class="demo-banner" role="note">
+    <div class="wrap">This is a demonstrator app to allow you to trial different types of customers. In normal operation a customer would log in and only see their details.</div>
+  </div>
+</header>
+
+<main class="wrap main">
+  <div class="title-row">
+    <div>
+      <h1>Choose an account to view</h1>
+      <p class="muted">Each account is a fictional customer. Pick one to see the portal as that customer's administrator would.</p>
+    </div>
+    <div class="layout-pick">
+      <span class="small muted">Open in</span>
+      <div class="seg-toggle" role="radiogroup" aria-label="Portal layout">
+        <button type="button" role="radio" data-layout="challenger.html" aria-checked="true">Grouped layout</button>
+        <button type="button" role="radio" data-layout="index.html" aria-checked="false">Single page layout</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="status" class="notice">Connecting to Qlik…</div>
+  <div id="segments" class="stack-l"></div>
+
+  <footer class="foot small muted">
+    <span>Analytics powered by Qlik Cloud</span>
+    <span>Account details are read live from the Qlik app.</span>
+  </footer>
+</main>
+
+<!-- Hidden anchor that gives the page its Qlik engine session -->
+<div class="anchor" aria-hidden="true"><div class="qe" id="anchorSlot" data-obj="invoicedByMonth"></div></div>
+
+<script src="launcher.js"></script>
+</body>
+</html>
