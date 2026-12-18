@@ -951,7 +951,9 @@
 
   // Keep ?tenant=... when moving between the two layouts.
   if (location.search) document.querySelectorAll('.foot a[href$=".html"]').forEach(function (a) { a.setAttribute('href', a.getAttribute('href') + location.search); });
-  if (C.anonymous) { var f = document.querySelector('.foot'); if (f) f.insertAdjacentHTML('beforeend', '<span>Anonymous access: no sign-in needed</span>'); }
+  var foot = document.querySelector('.foot');
+  if (foot && C.appLink) foot.firstElementChild.insertAdjacentHTML('beforeend', ' · <a href="' + esc(C.appLink) + '" target="_blank" rel="noopener">Open the full Qlik app</a>');
+  if (foot && C.anonymous) foot.insertAdjacentHTML('beforeend', '<span>Anonymous access: no sign-in needed</span>');
 
   // ---------- start ----------
   mountCharts();

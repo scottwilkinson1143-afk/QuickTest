@@ -174,3 +174,7 @@ button.tile .go { font-size: 12px; font-weight: 600; color: var(--deep-blue); ma
 .t td.acts { width: 1%; white-space: nowrap; }
 .t td.acts .btn { display: flex; width: 100%; min-height: 30px; }
 .t td.acts .btn + .btn { margin-top: 6px; }
+
+/* Demonstrator disclaimer under the top bar */
+.demo-banner { background: var(--ice); color: var(--midnight); font-size: 13px; font-weight: 500; border-bottom: 1px solid #b9dcf3; }
+.demo-banner .wrap { padding-top: 8px; padding-bottom: 8px; }
