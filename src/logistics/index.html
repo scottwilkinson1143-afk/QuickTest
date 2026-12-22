@@ -38,15 +38,11 @@
       <h1 id="custName">Loading…</h1>
       <p id="custSub" class="muted"></p>
     </div>
-    <p class="small muted" id="freshness"></p>
+    <div class="title-side">
+      <p class="small muted" id="freshness"></p>
+      <button type="button" class="btn insight-btn" id="insightBtn" aria-controls="insight" aria-expanded="false" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>Insights</button>
+    </div>
   </div>
-
-  <section class="insight" id="insight" hidden aria-live="polite">
-    <div class="insight-tag">Daily summary <span id="insightDate"></span></div>
-    <h2 id="insightHead"></h2>
-    <div id="insightBody" class="insight-body"></div>
-    <button type="button" class="link" id="insightMore" hidden>Read more</button>
-  </section>
 
   <nav class="tabs" id="tabs" aria-label="Portal sections"></nav>
 
@@ -341,6 +337,17 @@
 <!-- Hidden anchor that gives the page its Qlik engine session -->
 <div class="anchor" aria-hidden="true"><div class="qe" id="anchorSlot" data-obj="invoicedByMonth"></div></div>
 
+<aside class="insight-pop" id="insight" hidden role="dialog" aria-labelledby="insightHead">
+  <div class="insight-pop-head">
+    <div>
+      <div class="insight-tag">Daily insights <span id="insightDate"></span></div>
+      <h2 id="insightHead"></h2>
+    </div>
+    <button class="btn small" type="button" id="insightClose" aria-label="Close insights">Close</button>
+  </div>
+  <div id="insightBody" class="insight-body"></div>
+  <p class="small muted insight-foot">Written daily by AI from your account data. Check figures in the portal before acting on them.</p>
+</aside>
 <script src="app.js"></script>
 </body>
 </html>

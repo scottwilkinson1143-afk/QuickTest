@@ -236,8 +236,8 @@
   // other account are dropped here as well. The panel stays hidden if the app has no summary fields or rows yet.
   var F = C.insightFields || { account: C.customerField, date: 'Insight Date', head: 'Insight Headline', text: 'Insight Summary' };
   function loadInsight() {
-    var box = $('insight'); if (!box) return Promise.resolve();
-    box.hidden = true;
+    var box = $('insight'), btn = $('insightBtn'); if (!box || !btn) return Promise.resolve();
+    showInsight(false); btn.hidden = true;
     return cube([F.account, F.date, F.head, F.text], [], { rows: 400 }).then(function (r) {
       var mine = r.rows.filter(function (row) { return row[0].qText === current.id && row[2].qText; });
       if (!mine.length) return;
@@ -248,20 +248,43 @@
       var row = mine[0];
       setText('insightHead', row[2].qText);
       setText('insightDate', '· ' + row[1].qText);
-      var paras = String(row[3].qText || '').split(/\n\s*\n|\n/).filter(function (t) { return t.trim(); });
-      $('insightBody').innerHTML = paras.map(function (t) { return '<p>' + esc(t.trim()) + '</p>'; }).join('');
-      box.classList.remove('open');
-      box.hidden = false;
-      var more = $('insightMore'), body = $('insightBody');
-      more.hidden = body.scrollHeight <= body.clientHeight + 2;
-      box.classList.toggle('fits', more.hidden);
-      more.textContent = 'Read more';
+      $('insightBody').innerHTML = insightHtml(row[3].qText);
+      btn.hidden = false;
     }).catch(function (e) { console.warn('No AI summary for this account:', e && e.message || e); });
   }
-  if ($('insightMore')) $('insightMore').addEventListener('click', function () {
-    var open = $('insight').classList.toggle('open');
-    this.textContent = open ? 'Show less' : 'Read more';
-  });
+  // The summary text can be split into sections: a line "## Heading" starts a section, "- " lines are bullets.
+  // Text with no headings is shown as paragraphs.
+  function insightHtml(text) {
+    var secs = [], cur = null;
+    String(text || '').split(/\r?\n/).forEach(function (line) {
+      var t = line.trim(); if (!t) { if (cur) cur.lines.push(''); return; }
+      var h = /^#{1,6}\s+(.*)$/.exec(t);
+      if (h) { cur = { head: h[1].replace(/\*\*/g, ''), lines: [] }; secs.push(cur); return; }
+      if (!cur) { cur = { head: '', lines: [] }; secs.push(cur); }
+      cur.lines.push(t);
+    });
+    return secs.map(function (sec) {
+      var out = '', list = [];
+      function flush() { if (list.length) { out += '<ul>' + list.map(function (li) { return '<li>' + inl(li) + '</li>'; }).join('') + '</ul>'; list = []; } }
+      sec.lines.forEach(function (l) {
+        var b = /^[-*•]\s+(.*)$/.exec(l);
+        if (b) list.push(b[1]); else { flush(); if (l) out += '<p>' + inl(l) + '</p>'; }
+      });
+      flush();
+      if (!out) return '';
+      return '<section class="insight-sec">' + (sec.head ? '<h3>' + esc(sec.head) + '</h3>' : '') + out + '</section>';
+    }).join('');
+  }
+  function inl(t) { return esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); }
+  function showInsight(on) {
+    var box = $('insight'), btn = $('insightBtn'); if (!box) return;
+    box.hidden = !on; if (btn) { btn.setAttribute('aria-expanded', String(!!on)); btn.classList.toggle('on', !!on); }
+  }
+  if ($('insightBtn')) {
+    $('insightBtn').addEventListener('click', function () { showInsight($('insight').hidden); });
+    $('insightClose').addEventListener('click', function () { showInsight(false); $('insightBtn').focus(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('insight').hidden) showInsight(false); });
+  }
 
   function tile(label, value, note, cls, act, go) {
     var inner = '<span class="lbl">' + esc(label) + '</span><span class="val ' + (cls || '') + '">' + esc(value) + '</span><span class="note">' + esc(note || '') + '</span>';

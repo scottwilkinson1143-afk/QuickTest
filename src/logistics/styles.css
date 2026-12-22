@@ -210,13 +210,21 @@ a.card.acct:hover, a.card.acct:focus-visible { border-color: var(--deep-blue); b
 .explore-frame{height:calc(100vh - 240px);min-height:640px;border:1px solid var(--pebble,#E9E9E9);border-radius:8px;overflow:hidden;background:#fff}
 .explore-frame qlik-embed{display:block;width:100%;height:100%}
 
-/* Daily AI summary panel */
-.insight { background: #fff; border: 1px solid var(--pebble); border-left: 4px solid var(--lagoon); border-radius: 12px; padding: 14px 20px; margin: 0 0 16px; }
+/* Daily AI insights: button in the title row, pop-up panel */
+.title-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.insight-btn { display: inline-flex; align-items: center; gap: 6px; }
+.insight-btn.on { background: var(--lagoon); border-color: var(--lagoon); color: #fff; }
+.insight-pop { position: fixed; top: 112px; right: 24px; z-index: 50; width: min(480px, calc(100vw - 32px)); max-height: calc(100vh - 136px); overflow: auto;
+  background: #fff; border: 1px solid var(--pebble); border-top: 4px solid var(--lagoon); border-radius: 12px; padding: 16px 20px; box-shadow: 0 12px 40px rgba(24, 39, 69, 0.25); }
+.insight-pop-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 4px; }
 .insight-tag { font-size: 12px; font-weight: 600; color: var(--lagoon); text-transform: uppercase; letter-spacing: .04em; }
 .insight-tag span { text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--gray); }
-.insight h2 { font-size: 16px; margin: 4px 0 6px; color: var(--midnight); }
-.insight-body { max-height: 4.5em; overflow: hidden; line-height: 1.5; -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
-.insight.open .insight-body, .insight.fits .insight-body { -webkit-mask-image: none; mask-image: none; }
-.insight.open .insight-body { max-height: none; }
-.insight-body p { margin: 0 0 6px; }
-.insight .link { margin-top: 4px; }
+.insight-pop h2 { font-size: 16px; margin: 4px 0 0; color: var(--midnight); line-height: 1.35; }
+.insight-body { line-height: 1.5; }
+.insight-sec { padding: 10px 0; border-bottom: 1px solid var(--pebble); }
+.insight-sec:last-child { border-bottom: 0; }
+.insight-sec h3 { font-size: 13px; margin: 0 0 4px; color: var(--deep-blue); }
+.insight-sec p { margin: 0 0 6px; }
+.insight-sec ul { margin: 0 0 6px; padding-left: 18px; }
+.insight-foot { margin: 8px 0 0; }
+@media (max-width: 700px) { .insight-pop { top: 12px; right: 12px; max-height: calc(100vh - 24px); } .title-side { align-items: flex-start; } }
