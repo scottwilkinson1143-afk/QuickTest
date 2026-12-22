@@ -243,3 +243,11 @@ a.card.acct:hover, a.card.acct:focus-visible { border-color: var(--deep-blue); b
 .ichip.info { background: var(--ice); color: var(--deep-blue); }
 .insight-foot { margin: 8px 0 0; }
 @media (max-width: 700px) { .insight-pop { top: 12px; right: 12px; max-height: calc(100vh - 24px); } .title-side { align-items: flex-start; } }
+
+/* Explore: sheet buttons and Qlik selection bar */
+.explore-bar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+.explore-nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.explore-nav button { border: 1px solid var(--pebble); background: #fff; color: var(--deep-blue); font: 600 13px Inter, sans-serif; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+.explore-nav button[aria-current="true"] { background: var(--deep-blue); border-color: var(--deep-blue); color: #fff; }
+.explore-sel { position: relative; height: 40px; border: 1px solid var(--pebble); border-radius: 8px; overflow: hidden; background: #fff; }
+.explore-sel qlik-embed { display: block; width: 100%; height: 100%; }

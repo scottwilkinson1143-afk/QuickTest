@@ -205,7 +205,11 @@
 
   <!-- Account & billing (all segments) -->
   <section class="card view" data-views="smb-explore ent-explore int-explore" id="exploreCard">
-    <div class="card-head"><h2>Explore your data</h2><span class="muted">The full Qlik sheet, filtered to your account. Click any chart to filter further.</span></div>
+    <div class="card-head"><h2>Explore your data</h2><span class="muted">Qlik sheets filtered to your account. Click any chart to filter further.</span></div>
+    <div class="explore-bar">
+      <nav class="explore-nav" id="exploreNav" aria-label="Qlik sheets"></nav>
+      <div class="explore-sel" id="exploreSel"></div>
+    </div>
     <div id="exploreSlot" class="explore-frame"></div>
   </section>
 

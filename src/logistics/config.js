@@ -16,7 +16,9 @@
       // One sheet id for all customer types, or set smb / ent / int to open a different sheet per type.
       appSheets: { all: '1a25bdf9-e105-4c1b-b1d4-421e9c7fd1ab', smb: '', ent: '', int: '' },
       // The Explore tab embeds that sheet: 'classic/app' (full Qlik sheet with its menus) or 'analytics/sheet' (lighter, nebula charts only).
-      exploreUi: 'analytics/sheet'
+      exploreUi: 'analytics/sheet',
+      // Sheet ids to leave out of the Explore tab's sheet buttons (published sheets are listed automatically).
+      hideSheets: []
       // If this app's chart or master measure ids differ from the UKDemoSaaS app, add
       // objects: { ... } and/or measures: { ... } here with only the ids that differ.
     }

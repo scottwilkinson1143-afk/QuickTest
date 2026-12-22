@@ -152,16 +152,79 @@
     if (view === 'explore') mountExplore();
     window.dispatchEvent(new Event('resize'));
   }
-  // Explore tab: the whole Qlik sheet, embedded with the same anonymous access and the same engine session,
-  // so the account selected and locked above applies to it. (Selections in a link are refused for anonymous users.)
+  // Explore tab: Qlik sheets embedded with the same anonymous access and the same engine session, so the
+  // account selected and locked above applies. (Selections in a link are refused for anonymous users.)
+  // Above the sheet: buttons for the app's sheets, and Qlik's selection bar (back, forward, clear, current selections).
+  var exploreSheet = null, guardOn = false;
   function mountExplore() {
-    var slot = $('exploreSlot'); if (!slot || slot.firstChild || !current) return;
-    var seg = (SEG[current.seg] || SEG.SMB).key, sheets = C.appSheets || {}, sheet = sheets[seg] || sheets.all;
+    var slot = $('exploreSlot'); if (!slot || !current) return;
+    if (slot.firstChild) return;
+    var seg = (SEG[current.seg] || SEG.SMB).key, sheets = C.appSheets || {};
+    exploreSheet = exploreSheet || sheets[seg] || sheets.all || '';
+    var selBox = $('exploreSel');
+    if (selBox && !selBox.firstChild) {
+      var sel = document.createElement('qlik-embed');
+      sel.setAttribute('ui', 'analytics/selections');
+      sel.setAttribute('app-id', C.appId);
+      selBox.appendChild(sel);
+    }
+    showSheet(exploreSheet);
+    loadSheetList();
+    guardAccount();
+  }
+  function showSheet(id) {
+    var slot = $('exploreSlot'); if (!slot) return;
+    exploreSheet = id;
+    slot.innerHTML = '';
     var el = document.createElement('qlik-embed');
     el.setAttribute('ui', C.exploreUi || 'analytics/sheet');
     el.setAttribute('app-id', C.appId);
-    if (sheet) el.setAttribute('sheet-id', sheet);
+    if (id) el.setAttribute('sheet-id', id);
     slot.appendChild(el);
+    document.querySelectorAll('#exploreNav [data-sheet]').forEach(function (b) { b.setAttribute('aria-current', String(b.getAttribute('data-sheet') === id)); });
+  }
+  // Sheets the visitor can open (published sheets), in the app's order. config.js hideSheets lists ids to leave out.
+  function loadSheetList() {
+    var nav = $('exploreNav'); if (!nav || nav.firstChild) return;
+    var hide = C.hideSheets || [];
+    doc.createSessionObject({ qInfo: { qType: 'portal-sheets' }, qAppObjectListDef: { qType: 'sheet', qData: { title: '/qMetaDef/title', rank: '/rank' } } })
+      .then(function (obj) { return obj.getLayout().then(function (l) { doc.destroySessionObject(l.qInfo.qId).catch(function () {}); return l; }); })
+      .then(function (l) {
+        var items = (l.qAppObjectList && l.qAppObjectList.qItems || []).filter(function (it) { return hide.indexOf(it.qInfo.qId) < 0; })
+          .map(function (it) { return { id: it.qInfo.qId, title: (it.qData && it.qData.title) || (it.qMeta && it.qMeta.title) || 'Sheet', rank: Number(it.qData && it.qData.rank) || 0 }; })
+          .sort(function (a, b) { return a.rank - b.rank || (a.title > b.title ? 1 : -1); });
+        if (items.length < 2) { nav.hidden = true; return; }
+        if (!items.some(function (x) { return x.id === exploreSheet; })) showSheet(items[0].id);
+        nav.innerHTML = items.map(function (x) {
+          return '<button type="button" data-sheet="' + esc(x.id) + '" aria-current="' + (x.id === exploreSheet) + '">' + esc(x.title) + '</button>';
+        }).join('');
+        nav.hidden = false;
+      }).catch(function (e) { nav.hidden = true; console.warn('Could not list sheets:', e && e.message || e); });
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('#exploreNav [data-sheet]'); if (b && b.getAttribute('data-sheet') !== exploreSheet) showSheet(b.getAttribute('data-sheet'));
+  });
+  // The selection bar lets a visitor unlock or clear fields. If the account is no longer the only selected,
+  // locked value, put it back. (Demo only: Section Access is what would stop this for real.)
+  function guardAccount() {
+    if (guardOn) return; guardOn = true;
+    doc.createSessionObject({ qInfo: { qType: 'portal-cursel' }, qSelectionObjectDef: {} }).then(function (obj) {
+      var busy = false;
+      function check() {
+        if (busy || !current) return;
+        obj.getLayout().then(function (l) {
+          var s = (l.qSelectionObject && l.qSelectionObject.qSelections || []).filter(function (x) { return x.qField === C.customerField; })[0];
+          var ok = s && s.qLocked && s.qSelectedCount === 1 && (s.qSelected === current.id || (s.qSelectedFieldSelectionInfo || []).some(function (v) { return v.qName === current.id; }));
+          if (ok) return;
+          busy = true;
+          return doc.getField(C.customerField)
+            .then(function (f) { return f.unlock().then(function () { return f.selectValues([{ qText: current.id }], false, false); }).then(function () { return f.lock(); }); })
+            .then(function () { busy = false; }, function (e) { busy = false; console.warn(e); });
+        }).catch(function () {});
+      }
+      if (typeof obj.on === 'function') obj.on('changed', check);
+      setInterval(check, 3000);
+    }).catch(function (e) { console.warn('Account guard not running:', e && e.message || e); });
   }
   // The history side panel needs about 1120px beside the results table. Below that it is hidden and History opens a pop-up.
   var SPLIT_MIN = 1120;
