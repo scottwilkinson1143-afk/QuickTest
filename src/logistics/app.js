@@ -216,7 +216,7 @@
   // ---------- data per view ----------
   function refresh() {
     var seg = (SEG[current.seg] || SEG.SMB).key;
-    var jobs = [loadFreshness(), loadBilling(), loadClaims()];
+    var jobs = [loadFreshness(), loadInsight(), loadBilling(), loadClaims()];
     if (seg === 'smb') jobs.push(loadSmb());
     if (seg === 'ent') jobs.push(loadEnt());
     if (seg === 'int' && viewHas('intTiles')) jobs.push(loadInt());
@@ -230,6 +230,38 @@
       setText('freshness', 'Data complete to ' + (r[0] ? r[0].qText : '-') + ' · Showing ' + current.id + ' only');
     });
   }
+
+  // Daily AI summary (written by Claude through Qlik Automate, loaded into the app's insights table).
+  // Only the logged-in account's latest summary is shown: the account field is locked, and rows for any
+  // other account are dropped here as well. The panel stays hidden if the app has no summary fields or rows yet.
+  var F = C.insightFields || { account: C.customerField, date: 'Insight Date', head: 'Insight Headline', text: 'Insight Summary' };
+  function loadInsight() {
+    var box = $('insight'); if (!box) return Promise.resolve();
+    box.hidden = true;
+    return cube([F.account, F.date, F.head, F.text], [], { rows: 400 }).then(function (r) {
+      var mine = r.rows.filter(function (row) { return row[0].qText === current.id && row[2].qText; });
+      if (!mine.length) return;
+      mine.sort(function (a, b) {
+        var x = a[1].qNum, y = b[1].qNum;
+        return !isNaN(x) && !isNaN(y) ? y - x : (b[1].qText > a[1].qText ? 1 : -1);
+      });
+      var row = mine[0];
+      setText('insightHead', row[2].qText);
+      setText('insightDate', '· ' + row[1].qText);
+      var paras = String(row[3].qText || '').split(/\n\s*\n|\n/).filter(function (t) { return t.trim(); });
+      $('insightBody').innerHTML = paras.map(function (t) { return '<p>' + esc(t.trim()) + '</p>'; }).join('');
+      box.classList.remove('open');
+      box.hidden = false;
+      var more = $('insightMore'), body = $('insightBody');
+      more.hidden = body.scrollHeight <= body.clientHeight + 2;
+      box.classList.toggle('fits', more.hidden);
+      more.textContent = 'Read more';
+    }).catch(function (e) { console.warn('No AI summary for this account:', e && e.message || e); });
+  }
+  if ($('insightMore')) $('insightMore').addEventListener('click', function () {
+    var open = $('insight').classList.toggle('open');
+    this.textContent = open ? 'Show less' : 'Read more';
+  });
 
   function tile(label, value, note, cls, act, go) {
     var inner = '<span class="lbl">' + esc(label) + '</span><span class="val ' + (cls || '') + '">' + esc(value) + '</span><span class="note">' + esc(note || '') + '</span>';
