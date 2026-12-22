@@ -252,30 +252,75 @@
       btn.hidden = false;
     }).catch(function (e) { console.warn('No AI summary for this account:', e && e.message || e); });
   }
-  // The summary text can be split into sections: a line "## Heading" starts a section, "- " lines are bullets.
-  // Text with no headings is shown as paragraphs.
+  // The summary text is split into sections: a line "## Heading" starts a section, "- " lines are bullets.
+  // Sections with no text are skipped. Text with no headings (older rows) is shown as one bullet per sentence.
+  var ICON = {
+    delivery: '<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="17.5" r="1.5"/><circle cx="17" cy="17.5" r="1.5"/>',
+    volume: '<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>',
+    attention: '<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4M12 17h.01"/>',
+    claims: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
+    billing: '<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18M7 15h4"/>',
+    feeds: '<path d="M4 12a8 8 0 0 1 8-8M4 12a8 8 0 0 0 8 8M12 4a8 8 0 0 1 0 16"/>',
+    glance: '<circle cx="12" cy="12" r="9"/><path d="M12 8v4l3 2"/>',
+    other: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>'
+  };
+  function secKind(h) {
+    h = h.toLowerCase();
+    return /deliver|on-time|on time/.test(h) ? 'delivery' : /volume|shipment/.test(h) ? 'volume' : /attention|problem/.test(h) ? 'attention'
+      : /claim/.test(h) ? 'claims' : /bill|invoice|balance/.test(h) ? 'billing' : /feed/.test(h) ? 'feeds' : /glance|summary/.test(h) ? 'glance' : 'other';
+  }
+  // A small status label, read from the wording of the section.
+  function secChip(kind, text) {
+    var t = text.toLowerCase();
+    if (kind === 'delivery') {
+      if (/\bbelow\b|\bmissed\b|\bunder\b/.test(t)) return ['Below target', 'bad'];
+      if (/\bmet\b|\bmeets\b|\babove\b|\bahead of\b|\bon target\b/.test(t)) return ['On target', 'ok'];
+    }
+    if (kind === 'billing') {
+      if (/no unpaid|none of (this|it) is overdue|nothing is overdue|no overdue/.test(t)) return ['Nothing overdue', 'ok'];
+      if (/overdue/.test(t)) return ['Overdue', 'warn'];
+    }
+    if (kind === 'volume') {
+      var m = /\b(up|down)\s+(\d+(?:\.\d+)?)%/.exec(t);
+      if (m) return [(m[1] === 'up' ? '▲ ' : '▼ ') + m[2] + '%', 'info'];
+    }
+    return null;
+  }
   function insightHtml(text) {
     var secs = [], cur = null;
-    String(text || '').split(/\r?\n/).forEach(function (line) {
-      var t = line.trim(); if (!t) { if (cur) cur.lines.push(''); return; }
+    String(text || '').replace(/\\n/g, '\n').split(/\r?\n/).forEach(function (line) {
+      var t = line.trim(); if (!t) return;
       var h = /^#{1,6}\s+(.*)$/.exec(t);
-      if (h) { cur = { head: h[1].replace(/\*\*/g, ''), lines: [] }; secs.push(cur); return; }
+      if (h) { cur = { head: h[1].replace(/\*\*/g, '').trim(), lines: [] }; secs.push(cur); return; }
       if (!cur) { cur = { head: '', lines: [] }; secs.push(cur); }
       cur.lines.push(t);
     });
+    // Older rows: one block of text. Show one bullet per sentence so it is easier to scan.
+    if (secs.length === 1 && !secs[0].head) {
+      var sentences = secs[0].lines.join(' ').split(/([.!?])\s+(?=[A-Z£\d])/).reduce(function (acc, part, i) { if (i % 2) acc[acc.length - 1] += part; else acc.push(part); return acc; }, []);
+      secs[0].lines = sentences.map(function (x) { return '- ' + x.trim(); }).filter(function (x) { return x.length > 2; });
+    }
     return secs.map(function (sec) {
-      var out = '', list = [];
+      var out = '', list = [], all = sec.lines.join(' ');
       function flush() { if (list.length) { out += '<ul>' + list.map(function (li) { return '<li>' + inl(li) + '</li>'; }).join('') + '</ul>'; list = []; } }
       sec.lines.forEach(function (l) {
         var b = /^[-*•]\s+(.*)$/.exec(l);
-        if (b) list.push(b[1]); else { flush(); if (l) out += '<p>' + inl(l) + '</p>'; }
+        if (b) list.push(b[1]); else { flush(); out += '<p>' + inl(l) + '</p>'; }
       });
       flush();
       if (!out) return '';
-      return '<section class="insight-sec">' + (sec.head ? '<h3>' + esc(sec.head) + '</h3>' : '') + out + '</section>';
+      var kind = sec.head ? secKind(sec.head) : 'glance', chip = sec.head ? secChip(kind, all) : null;
+      return '<section class="insight-sec k-' + kind + '">' +
+        '<span class="insight-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + ICON[kind] + '</svg></span>' +
+        '<div class="insight-txt">' + (sec.head ? '<h3>' + esc(sec.head) + (chip ? ' <span class="ichip ' + chip[1] + '">' + esc(chip[0]) + '</span>' : '') + '</h3>' : '') + out + '</div></section>';
     }).join('');
   }
-  function inl(t) { return esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>'); }
+  // Text only (never HTML). Figures are made bold so they stand out: percentages, money, and counts of things.
+  function inl(t) {
+    return esc(t)
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/(£\s?[\d,]+(?:\.\d+)?|\b\d[\d,]*(?:\.\d+)?%|\b\d[\d,]*(?=\s+(?:of your\s+)?(?:shipments?|parcels?|open claims?|claims?|invoices?)\b))/g, '<b class="fig">$1</b>');
+  }
   function showInsight(on) {
     var box = $('insight'), btn = $('insightBtn'); if (!box) return;
     box.hidden = !on; if (btn) { btn.setAttribute('aria-expanded', String(!!on)); btn.classList.toggle('on', !!on); }
