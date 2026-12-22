@@ -158,7 +158,7 @@
     var slot = $('exploreSlot'); if (!slot || slot.firstChild || !current) return;
     var seg = (SEG[current.seg] || SEG.SMB).key, sheets = C.appSheets || {}, sheet = sheets[seg] || sheets.all;
     var el = document.createElement('qlik-embed');
-    el.setAttribute('ui', C.exploreUi || 'classic/app');
+    el.setAttribute('ui', C.exploreUi || 'analytics/sheet');
     el.setAttribute('app-id', C.appId);
     if (sheet) el.setAttribute('sheet-id', sheet);
     slot.appendChild(el);

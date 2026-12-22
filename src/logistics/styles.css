@@ -207,8 +207,10 @@ a.card.acct:hover, a.card.acct:focus-visible { border-color: var(--deep-blue); b
 .acct-id { font-weight: 600; font-size: 15px; color: #fff; }
 
 /* Explore tab: embedded Qlik sheet */
-.explore-frame{height:calc(100vh - 240px);min-height:640px;border:1px solid var(--pebble,#E9E9E9);border-radius:8px;overflow:hidden;background:#fff}
-.explore-frame qlik-embed{display:block;width:100%;height:100%}
+/* position + contain keep the Qlik client inside the card: it positions its frame absolutely/fixed, which otherwise covers the whole page. */
+.explore-frame{position:relative;contain:layout paint;transform:translateZ(0);isolation:isolate;height:calc(100vh - 240px);min-height:640px;border:1px solid var(--pebble,#E9E9E9);border-radius:8px;overflow:hidden;background:#fff}
+.explore-frame qlik-embed{position:relative;display:block;width:100%;height:100%}
+.explore-frame iframe{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;border:0}
 
 /* Daily AI insights: button in the title row, pop-up panel */
 .title-side { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
