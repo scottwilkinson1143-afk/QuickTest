@@ -12,6 +12,8 @@
     askCode: 'auto',
     // Qlik Answers assistant shown behind the "Ask" button. Leave empty to hide the button.
     assistantId: 'bbb2c50c-c55e-4d65-9d0b-e32733b21dc7',
+    // 'wide': a wide pop-up that tries to stretch Qlik's assistant column. 'fit': a narrow pop-up sized to Qlik's own column.
+    assistantWidth: 'wide',
     // The Explore tab opens this sheet first; it lists the other published sheets as buttons.
     appSheets: { all: '1a25bdf9-e105-4c1b-b1d4-421e9c7fd1ab', smb: '', ent: '', int: '' },
     exploreUi: 'analytics/sheet',

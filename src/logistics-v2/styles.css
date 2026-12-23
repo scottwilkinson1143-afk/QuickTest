@@ -271,3 +271,4 @@ a.card.acct:hover, a.card.acct:focus-visible { border-color: var(--deep-blue); b
 .assist-slot { flex: 1; min-height: 360px; margin-top: 8px; border: 1px solid var(--pebble); border-radius: 8px; overflow: hidden; position: relative; }
 .assist-slot qlik-embed { display: block; width: 100%; height: 100%; }
 @media (max-width: 700px) { .assist-pop { height: calc(100vh - 24px); } .title-side #freshness { text-align: left; } .title-side { justify-content: flex-start; } }
+.assist-pop.fit { width: min(600px, calc(100vw - 48px)); }

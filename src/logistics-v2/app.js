@@ -412,30 +412,42 @@
   // fixed width on the column. If the column is inside an iframe or a closed shadow root it cannot be reached,
   // and the console says so.
   function widenAssistant(root) {
-    var tries = 0, report = { iframes: 0, closed: true, changed: 0 };
+    if (C.assistantWidth === 'fit') return;
+    var tries = 0, report = { iframes: 0, shadow: false, changed: [], narrow: [] }, slot = root.parentElement;
+    function label(n) { return n.tagName.toLowerCase() + (n.id ? '#' + n.id : '') + (typeof n.className === 'string' && n.className ? '.' + n.className.trim().split(/\s+/).slice(0, 3).join('.') : ''); }
     function walk(node, depth) {
-      if (!node || depth > 60) return;
-      if (node.shadowRoot) { report.closed = false; walkKids(node.shadowRoot, depth + 1); }
-      if (node.nodeType === 1) {
-        if (node.tagName === 'IFRAME') { report.iframes++; node.style.width = '100%'; return; }
-        var cs = getComputedStyle(node), mw = parseFloat(cs.maxWidth), w = parseFloat(cs.width);
-        if (cs.maxWidth.indexOf('px') > 0 && mw >= 300 && mw < 900) { node.style.setProperty('max-width', 'none', 'important'); report.changed++; }
-        else if (cs.width.indexOf('px') > 0 && node.style.width === '' && w >= 300 && w < 900 && node.parentElement && node.parentElement.clientWidth > w + 100 && /auto/.test(cs.marginLeft + cs.marginRight)) {
-          node.style.setProperty('width', '100%', 'important'); report.changed++;
+      if (!node || depth > 80) return;
+      if (node.shadowRoot) { report.shadow = true; kids(node.shadowRoot, depth + 1); }
+      if (node.nodeType === 1 && node !== root) {
+        if (node.tagName === 'IFRAME') { report.iframes++; node.style.setProperty('width', '100%', 'important'); return; }
+        var cs = getComputedStyle(node), mw = parseFloat(cs.maxWidth), w = node.getBoundingClientRect().width;
+        var room = slot.clientWidth;
+        // Any block between 300px and 900px that is clearly narrower than the space it sits in.
+        if (w >= 300 && w < 900 && room > w + 120 && w < room * 0.8) {
+          if (report.narrow.length < 12 && report.narrow.indexOf(label(node)) < 0) report.narrow.push(label(node) + ' ' + Math.round(w) + 'px (max-width ' + cs.maxWidth + ', width ' + cs.width + ', flex ' + cs.flex + ')');
+          node.style.setProperty('max-width', 'none', 'important');
+          node.style.setProperty('width', '100%', 'important');
+          node.style.setProperty('flex', '1 1 auto', 'important');
+          if (report.changed.indexOf(label(node)) < 0) report.changed.push(label(node));
+        } else if (cs.maxWidth.indexOf('px') > 0 && mw >= 300 && mw < 900) {
+          node.style.setProperty('max-width', 'none', 'important');
+          if (report.changed.indexOf(label(node)) < 0) report.changed.push(label(node));
         }
       }
-      walkKids(node, depth + 1);
+      kids(node, depth + 1);
     }
-    function walkKids(n, d) { for (var c = n.firstElementChild || (n.firstChild && n.firstChild.nodeType === 1 ? n.firstChild : null); c; c = c.nextElementSibling) walk(c, d); }
+    function kids(n, d) { for (var c = n.firstElementChild; c; c = c.nextElementSibling) walk(c, d); }
     (function again() {
       if (!document.body.contains(root)) return;
-      walk(root, 0);
-      if (++tries < 20) setTimeout(again, 750);
-      else console.info('Assistant width: ' + report.changed + ' narrow element(s) widened, ' + report.iframes + ' iframe(s), ' + (report.closed ? 'no open shadow root found' : 'open shadow root found') + '.');
+      if (slot.clientWidth) walk(root, 0);
+      if (++tries < 24) setTimeout(again, 750);
+      else console.info('Assistant width: widened ' + report.changed.length + ' element(s), ' + report.iframes + ' iframe(s), ' + (report.shadow ? 'open shadow root found' : 'no open shadow root') +
+        '. Narrow blocks seen: ' + (report.narrow.join(' | ') || 'none'));
     })();
   }
   if ($('askBtn') && C.assistantId) {
     $('askBtn').hidden = false;
+    if (C.assistantWidth === 'fit') $('assist').classList.add('fit');
     $('askBtn').addEventListener('click', function () { showAssist($('assist').hidden); });
     $('assistClose').addEventListener('click', function () { showAssist(false); $('askBtn').focus(); });
     $('assistWide').addEventListener('click', function () {
