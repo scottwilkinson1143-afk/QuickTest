@@ -18,12 +18,12 @@
     // set ready: false for the others so they show as "coming soon".
     accounts: [
       { id: 'ACC100101', name: 'Cobble Lane Books', seg: 'SMB', user: 'Ellie Marsh', title: 'Owner', tenancy: 'SHARED', billing: 'MONTHLY', terms: 30, industry: 'Retail - Books', sites: 1, sla: 0.95, ready: true },
-      { id: 'ACC100102', name: 'Hartley & Finch Ceramics', seg: 'SMB', user: 'Martin Hartley', title: 'Director', tenancy: 'SHARED', billing: 'WEEKLY', terms: 30, industry: 'Homeware - Ceramics', sites: 1, sla: 0.95, ready: false },
-      { id: 'ACC100103', name: 'Northern Pedal Co.', seg: 'SMB', user: 'Jess Whitaker', title: 'Founder', tenancy: 'SHARED', billing: 'MONTHLY', terms: 30, industry: 'Retail - Cycling', sites: 1, sla: 0.95, ready: false },
-      { id: 'ACC100104', name: 'Little Thistle Gifts', seg: 'SMB', user: 'Fiona Grant', title: 'Owner', tenancy: 'SHARED', billing: 'MONTHLY', terms: 30, industry: 'Retail - Gifts', sites: 1, sla: 0.95, ready: false },
+      { id: 'ACC100102', name: 'Hartley & Finch Ceramics', seg: 'SMB', user: 'Martin Hartley', title: 'Director', tenancy: 'SHARED', billing: 'WEEKLY', terms: 30, industry: 'Homeware - Ceramics', sites: 1, sla: 0.95, ready: true },
+      { id: 'ACC100103', name: 'Northern Pedal Co.', seg: 'SMB', user: 'Jess Whitaker', title: 'Founder', tenancy: 'SHARED', billing: 'MONTHLY', terms: 30, industry: 'Retail - Cycling', sites: 1, sla: 0.95, ready: true },
+      { id: 'ACC100104', name: 'Little Thistle Gifts', seg: 'SMB', user: 'Fiona Grant', title: 'Owner', tenancy: 'SHARED', billing: 'MONTHLY', terms: 30, industry: 'Retail - Gifts', sites: 1, sla: 0.95, ready: true },
       { id: 'ACC200201', name: 'Meridian Home & Living', seg: 'ENT_ANALYTICS', user: 'Claire Donnelly', title: 'Head of Logistics', tenancy: 'DEDICATED', billing: 'MONTHLY', terms: 30, industry: 'Retail - Home & Furniture', sites: 3, sla: 0.96, ready: true },
-      { id: 'ACC200202', name: 'Calder Health Supplies', seg: 'ENT_ANALYTICS', user: 'Dr Amira Haddad', title: 'Operations Director', tenancy: 'DEDICATED', billing: 'MONTHLY', terms: 30, industry: 'Healthcare - Medical Supplies', sites: 2, sla: 0.97, ready: false },
-      { id: 'ACC300301', name: 'Vantage Electricals Group', seg: 'ENT_INTEGRATION', user: 'Ravi Menon', title: 'Lead Data Engineer', tenancy: 'DEDICATED', billing: 'MONTHLY', terms: 45, industry: 'Retail - Consumer Electronics', sites: 2, sla: 0.955, ready: false }
+      { id: 'ACC200202', name: 'Calder Health Supplies', seg: 'ENT_ANALYTICS', user: 'Dr Amira Haddad', title: 'Operations Director', tenancy: 'DEDICATED', billing: 'MONTHLY', terms: 30, industry: 'Healthcare - Medical Supplies', sites: 2, sla: 0.97, ready: true },
+      { id: 'ACC300301', name: 'Vantage Electricals Group', seg: 'ENT_INTEGRATION', user: 'Ravi Menon', title: 'Lead Data Engineer', tenancy: 'DEDICATED', billing: 'MONTHLY', terms: 45, industry: 'Retail - Consumer Electronics', sites: 2, sla: 0.955, ready: true }
     ]
   };
 
