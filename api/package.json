@@ -1,0 +1,10 @@
+{
+  "name": "logistics-portal-token-api",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gives the logistics portal a short-lived Qlik token for one customer account",
+  "main": "src/index.js",
+  "dependencies": {
+    "@azure/functions": "^4.0.0"
+  }
+}
