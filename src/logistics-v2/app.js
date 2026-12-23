@@ -402,9 +402,37 @@
         el.setAttribute('assistant-id', C.assistantId);
         el.setAttribute('appearance', 'qlik-light');
         slot.appendChild(el);
+        widenAssistant(el);
       }
     }
     box.hidden = !on; if (btn) { btn.setAttribute('aria-expanded', String(!!on)); btn.classList.toggle('on', !!on); }
+  }
+  // Qlik draws the assistant as a centred column of about 480px. qlik-embed has no width setting, so this
+  // looks through the assistant's elements (including open shadow roots) and lifts any narrow max-width or
+  // fixed width on the column. If the column is inside an iframe or a closed shadow root it cannot be reached,
+  // and the console says so.
+  function widenAssistant(root) {
+    var tries = 0, report = { iframes: 0, closed: true, changed: 0 };
+    function walk(node, depth) {
+      if (!node || depth > 60) return;
+      if (node.shadowRoot) { report.closed = false; walkKids(node.shadowRoot, depth + 1); }
+      if (node.nodeType === 1) {
+        if (node.tagName === 'IFRAME') { report.iframes++; node.style.width = '100%'; return; }
+        var cs = getComputedStyle(node), mw = parseFloat(cs.maxWidth), w = parseFloat(cs.width);
+        if (cs.maxWidth.indexOf('px') > 0 && mw >= 300 && mw < 900) { node.style.setProperty('max-width', 'none', 'important'); report.changed++; }
+        else if (cs.width.indexOf('px') > 0 && node.style.width === '' && w >= 300 && w < 900 && node.parentElement && node.parentElement.clientWidth > w + 100 && /auto/.test(cs.marginLeft + cs.marginRight)) {
+          node.style.setProperty('width', '100%', 'important'); report.changed++;
+        }
+      }
+      walkKids(node, depth + 1);
+    }
+    function walkKids(n, d) { for (var c = n.firstElementChild || (n.firstChild && n.firstChild.nodeType === 1 ? n.firstChild : null); c; c = c.nextElementSibling) walk(c, d); }
+    (function again() {
+      if (!document.body.contains(root)) return;
+      walk(root, 0);
+      if (++tries < 20) setTimeout(again, 750);
+      else console.info('Assistant width: ' + report.changed + ' narrow element(s) widened, ' + report.iframes + ' iframe(s), ' + (report.closed ? 'no open shadow root found' : 'open shadow root found') + '.');
+    })();
   }
   if ($('askBtn') && C.assistantId) {
     $('askBtn').hidden = false;
