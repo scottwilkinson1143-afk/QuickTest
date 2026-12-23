@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Customer Portal (challenger)</title>
+<title>Customer Portal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
@@ -46,6 +46,7 @@
     <div class="title-side">
       <p class="small muted" id="freshness"></p>
       <button type="button" class="btn insight-btn" id="insightBtn" aria-controls="insight" aria-expanded="false" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg>Insights</button>
+      <button type="button" class="btn ghost ask-btn" id="askBtn" aria-controls="assist" aria-expanded="false" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6M12 16.5h.01"/></svg>Ask a question</button>
     </div>
   </div>
 
@@ -317,7 +318,7 @@
 
   <footer class="foot small muted">
     <span>Analytics powered by Qlik Cloud</span>
-    <span>Demo: the customer is selected and locked in Qlik. Section Access will enforce this for real.</span>
+    <span>Signed in as this account's own Qlik user. Section Access limits every chart, table and answer to its data.</span>
   </footer>
 </main>
 
@@ -339,6 +340,17 @@
   </div>
   <div id="insightBody" class="insight-body"></div>
   <p class="small muted insight-foot">Written daily by AI from your account data. Check figures in the portal before acting on them.</p>
+</aside>
+<aside class="insight-pop assist-pop" id="assist" hidden role="dialog" aria-labelledby="assistHead">
+  <div class="insight-pop-head">
+    <div>
+      <div class="insight-tag">Qlik Answers</div>
+      <h2 id="assistHead">Ask about your account</h2>
+      <p class="small muted">Answers come from your own data and our customer guides. Try "How many claims are open?" or "How long do I have to make a claim?"</p>
+    </div>
+    <button class="btn small" type="button" id="assistClose" aria-label="Close the assistant">Close</button>
+  </div>
+  <div id="assistSlot" class="assist-slot"></div>
 </aside>
 <script src="app.js"></script>
 </body>

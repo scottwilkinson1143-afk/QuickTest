@@ -112,6 +112,8 @@
         return { id: x[0].qText, name: x[1].qText, seg: x[2].qText, order: x[3].qNum, user: x[4].qText, title: x[5].qText,
           tenancy: x[6].qText, billing: x[7].qText, terms: x[8].qNum, industry: x[9].qText, sites: x[10].qNum, sla: x[11].qNum };
       }).sort(function (a, b) { return a.order - b.order || a.id.localeCompare(b.id); });
+      // Section Access: the signed-in user sees only its own account. Fall back to config.js if the row is missing.
+      if (!customers.length && C.accounts) customers = C.accounts.map(function (x) { return Object.assign({ order: 0 }, x); });
 
     });
   }
@@ -153,7 +155,7 @@
     window.dispatchEvent(new Event('resize'));
   }
   // Explore tab: Qlik sheets embedded with the same anonymous access and the same engine session, so the
-  // account selected and locked above applies. (Selections in a link are refused for anonymous users.)
+  // account selected above applies. Section Access already limits the data to the signed-in account.
   // Above the sheet: buttons for the app's sheets, and Qlik's selection bar (back, forward, clear, current selections).
   var exploreSheet = null, guardOn = false;
   function mountExplore() {
@@ -388,8 +390,30 @@
     var box = $('insight'), btn = $('insightBtn'); if (!box) return;
     box.hidden = !on; if (btn) { btn.setAttribute('aria-expanded', String(!!on)); btn.classList.toggle('on', !!on); }
   }
+  // Qlik Answers assistant: runs as the signed-in account's Qlik user, so Section Access limits what it can answer.
+  function showAssist(on) {
+    var box = $('assist'), btn = $('askBtn'); if (!box) return;
+    if (on) {
+      showInsight(false);
+      var slot = $('assistSlot');
+      if (!slot.firstChild) {
+        var el = document.createElement('qlik-embed');
+        el.setAttribute('ui', 'ai/agentic-assistant');
+        el.setAttribute('assistant-id', C.assistantId);
+        el.setAttribute('appearance', 'qlik-light');
+        slot.appendChild(el);
+      }
+    }
+    box.hidden = !on; if (btn) { btn.setAttribute('aria-expanded', String(!!on)); btn.classList.toggle('on', !!on); }
+  }
+  if ($('askBtn') && C.assistantId) {
+    $('askBtn').hidden = false;
+    $('askBtn').addEventListener('click', function () { showAssist($('assist').hidden); });
+    $('assistClose').addEventListener('click', function () { showAssist(false); $('askBtn').focus(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('assist').hidden) showAssist(false); });
+  }
   if ($('insightBtn')) {
-    $('insightBtn').addEventListener('click', function () { showInsight($('insight').hidden); });
+    $('insightBtn').addEventListener('click', function () { if ($('insight').hidden) showAssist(false); showInsight($('insight').hidden); });
     $('insightClose').addEventListener('click', function () { showInsight(false); $('insightBtn').focus(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('insight').hidden) showInsight(false); });
   }

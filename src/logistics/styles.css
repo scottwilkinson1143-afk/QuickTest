@@ -251,3 +251,21 @@ a.card.acct:hover, a.card.acct:focus-visible { border-color: var(--deep-blue); b
 .explore-nav button[aria-current="true"] { background: var(--deep-blue); border-color: var(--deep-blue); color: #fff; }
 .explore-sel { position: relative; height: 40px; border: 1px solid var(--pebble); border-radius: 8px; overflow: hidden; background: #fff; }
 .explore-sel qlik-embed { display: block; width: 100%; height: 100%; }
+
+/* Sign-in launcher and Qlik Answers assistant */
+.signin { margin: 16px 0; }
+.signin label { display: block; font-weight: 600; color: var(--midnight); margin-bottom: 6px; }
+.signin-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.signin input { font: inherit; padding: 10px 12px; border: 1px solid #8a8c90; border-radius: 8px; min-width: 240px; }
+.acct.soon { opacity: .6; cursor: default; }
+.acct.busy { opacity: .7; pointer-events: none; }
+.title-side .btn + .btn { margin-left: 0; }
+.title-side { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-end; }
+.title-side #freshness { flex-basis: 100%; text-align: right; }
+.ask-btn { gap: 6px; }
+.ask-btn.on { background: var(--deep-blue); border-color: var(--deep-blue); color: #fff; }
+.assist-pop { width: min(560px, calc(100vw - 32px)); height: calc(100vh - 136px); display: flex; flex-direction: column; }
+.assist-pop .insight-pop-head p { margin: 4px 0 0; }
+.assist-slot { flex: 1; min-height: 360px; margin-top: 8px; border: 1px solid var(--pebble); border-radius: 8px; overflow: hidden; position: relative; }
+.assist-slot qlik-embed { display: block; width: 100%; height: 100%; }
+@media (max-width: 700px) { .assist-pop { height: calc(100vh - 24px); } .title-side #freshness { text-align: left; } .title-side { justify-content: flex-start; } }

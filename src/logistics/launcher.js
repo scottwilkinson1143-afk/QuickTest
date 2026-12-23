@@ -1,4 +1,4 @@
-// Launcher: lists the demo accounts from the Qlik app and opens the portal for the one picked.
+// Launcher: lists the demo accounts (from config.js), checks the access code and signs in as the chosen account's Qlik user.
 (function () {
   var C = window.PORTAL_CONFIG;
   var $ = function (id) { return document.getElementById(id); };
@@ -17,46 +17,7 @@
   };
   var layout = 'challenger.html'; // the portal page every account opens
 
-  function connect() {
-    var slot = $('anchorSlot'), el = document.createElement('qlik-embed');
-    el.setAttribute('ui', 'analytics/chart');
-    el.setAttribute('app-id', C.appId);
-    el.setAttribute('object-id', C.objects[slot.getAttribute('data-obj')]);
-    el.id = 'anchor';
-    slot.appendChild(el);
-    return customElements.whenDefined('qlik-embed').then(function () {
-      var tries = 0;
-      return (function attempt() {
-        return Promise.resolve().then(function () { return el.getRefApi(); })
-          .then(function (ref) { return ref.getDoc(); })
-          .catch(function (e) { if (++tries > 20) throw e; return new Promise(function (r) { setTimeout(r, 500); }).then(attempt); });
-      })();
-    });
-  }
-
-  function loadAccounts(doc) {
-    var dims = ['Account Number', 'Customer Name', 'Segment Code', 'Segment (Sorted)'];
-    var meas = ["Only({1<[Is Admin]={'Yes'}>} [User Name])", "Only({1<[Is Admin]={'Yes'}>} [Job Title])", 'Only({1} [Tenancy Model])',
-      'Only({1} [Billing Frequency])', 'Only({1} [Payment Terms (Days)])', 'Only({1} [Industry])', 'Count({1} DISTINCT [Collection Site])', 'Only({1} [SLA Target %])'];
-    var def = { qInfo: { qType: 'launcher-cube' }, qHyperCubeDef: {
-      qDimensions: dims.map(function (f) { return { qDef: { qFieldDefs: [f] }, qNullSuppression: true }; }),
-      qMeasures: meas.map(function (m) { return { qDef: { qDef: m } }; }),
-      qInitialDataFetch: [{ qTop: 0, qLeft: 0, qWidth: dims.length + meas.length, qHeight: 100 }] } };
-    return doc.unlockAll().then(function () { return doc.clearAll(false); })
-      .then(function () { return doc.createSessionObject(def); })
-      .then(function (o) { return o.getLayout(); })
-      .then(function (l) {
-        doc.destroySessionObject(l.qInfo.qId).catch(function () {});
-        var page = l.qHyperCube.qDataPages[0];
-        return (page ? page.qMatrix : []).map(function (x) {
-          var n = function (c) { return typeof c.qNum === 'number' ? c.qNum : NaN; };
-          return { id: x[0].qText, name: x[1].qText, seg: x[2].qText, order: n(x[3]), user: x[4].qText, title: x[5].qText,
-            tenancy: x[6].qText, billing: x[7].qText, terms: n(x[8]), industry: x[9].qText, sites: n(x[10]), sla: n(x[11]) };
-        }).sort(function (a, b) { return a.order - b.order || a.id.localeCompare(b.id); });
-      });
-  }
-
-  function href(id) { return layout + location.search + '#' + encodeURIComponent(id); }
+  function href(id) { return layout + '#' + encodeURIComponent(id); }
   function cap(s) { s = String(s || '').toLowerCase(); return s.charAt(0).toUpperCase() + s.slice(1); }
 
   function render(accounts) {
@@ -75,20 +36,42 @@
             ['Tenancy', /shared/i.test(a.tenancy) ? 'Shared tenant' : 'Dedicated tenant'],
             ['SLA target', isNaN(a.sla) ? '' : (a.sla <= 1 ? (a.sla * 100) : a.sla).toFixed(0) + '% on time']
           ].filter(function (f) { return f[1] && f[1] !== '-'; });
-          return '<a class="card acct" href="' + esc(href(a.id)) + '" data-id="' + esc(a.id) + '">' +
+          var tag = 'a';
+          return '<' + tag + ' class="card acct' + (a.ready === false ? ' soon' : '') + '"' + (a.ready === false ? ' aria-disabled="true"' : ' href="' + esc(href(a.id)) + '"') + ' data-id="' + esc(a.id) + '">' +
             '<div class="acct-head"><h3>' + esc(a.name) + '</h3><span class="mono small muted">' + esc(a.id) + '</span></div>' +
             '<dl class="facts">' + facts.map(function (f) { return '<dt>' + esc(f[0]) + '</dt><dd>' + esc(f[1]) + '</dd>'; }).join('') + '</dl>' +
-            '<div class="acct-foot"><span class="small">Log in as <strong>' + esc(a.user) + '</strong>' + (a.title && a.title !== '-' ? ', ' + esc(a.title) : '') + '</span><span class="go">View account →</span></div></a>';
+            '<div class="acct-foot"><span class="small">Signs in as <strong>' + esc(a.user) + '</strong>' + (a.title && a.title !== '-' ? ', ' + esc(a.title) : '') + '</span>' + (a.ready === false ? '<span class="small muted">Coming soon</span>' : '<span class="go">Sign in →</span>') + '</div></' + tag + '>';
         }).join('') + '</div></section>';
     }).join('');
   }
 
-  connect().then(loadAccounts).then(function (accounts) {
-    render(accounts);
-    $('status').hidden = true;
-  }).catch(function (e) {
-    var s = $('status'); s.className = 'notice bad';
-    s.textContent = 'Could not read the accounts from Qlik Cloud. (' + (e && e.message || e) + ')';
-    console.error(e);
+  function status(msg, bad) { var el = $('status'); el.hidden = !msg; el.textContent = msg || ''; el.className = 'notice' + (bad ? ' bad' : ''); }
+
+  // Signing in: check the code by asking for this account's token, keep both for this tab, then open the portal.
+  var A = window.PORTAL_AUTH, busy = false;
+  document.addEventListener('click', function (e) {
+    var card = e.target.closest('a.acct'); if (!card) return;
+    if (card.classList.contains('soon')) { e.preventDefault(); status(card.getAttribute('data-id') + ' is not set up to sign in yet.'); return; }
+    e.preventDefault();
+    if (busy) return;
+    var id = card.getAttribute('data-id'), code = $('code').value.trim();
+    if (!code) { status('Enter the demo access code first.', true); $('code').focus(); return; }
+    busy = true; card.classList.add('busy');
+    status('Signing in as ' + id + '…');
+    A.request(id, code).then(function (b) {
+      A.set({ account: id, code: code, token: b.accessToken, expires: Date.now() + (Number(b.expiresIn) || 3600) * 1000 });
+      location.href = href(id);
+    }).catch(function (err) {
+      busy = false; card.classList.remove('busy');
+      status(err.status === 401 ? 'That access code is not correct.' : err.status === 403 ? 'This account cannot sign in yet.' : err.message, true);
+    });
   });
+  $('signin').addEventListener('submit', function (e) { e.preventDefault(); });
+
+  A.clear(); // arriving here means logged off
+  if (/signin=expired/.test(location.search)) status('Your sign-in has ended. Enter the access code again.', true);
+  render(C.accounts.slice().sort(function (a, b) {
+    var o = { SMB: 1, ENT_ANALYTICS: 2, ENT_INTEGRATION: 3 };
+    return (o[a.seg] || 9) - (o[b.seg] || 9) || a.id.localeCompare(b.id);
+  }));
 })();

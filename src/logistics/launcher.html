@@ -7,6 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
+<script>window.PORTAL_PAGE = 'launcher';</script>
 <script src="config.js"></script>
 </head>
 <body>
@@ -25,22 +26,23 @@
 <main class="wrap main">
   <div class="title-row">
     <div>
-      <h1>Choose an account to view</h1>
-      <p class="muted">Each account is a fictional customer. Pick one to see the portal as that customer's administrator would.</p>
+      <h1>Sign in to the customer portal</h1>
+      <p class="muted">Each account is a fictional customer with its own Qlik user, so it only ever sees its own data. Enter the demo access code, then pick an account.</p>
     </div>
   </div>
 
-  <div id="status" class="notice">Connecting to Qlik…</div>
+  <form class="card signin" id="signin" autocomplete="off">
+    <label for="code">Demo access code</label>
+    <div class="signin-row"><input id="code" type="password" required autocomplete="off" placeholder="Access code"><span class="small muted">You only need to enter it once in this browser tab.</span></div>
+  </form>
+  <div id="status" class="notice" hidden></div>
   <div id="segments" class="stack-l"></div>
 
   <footer class="foot small muted">
     <span>Analytics powered by Qlik Cloud</span>
-    <span>Account details are read live from the Qlik app.</span>
+    <span>Signing in uses a Qlik user per account, with no Qlik login.</span>
   </footer>
 </main>
-
-<!-- Hidden anchor that gives the page its Qlik engine session -->
-<div class="anchor" aria-hidden="true"><div class="qe" id="anchorSlot" data-obj="invoicedByMonth"></div></div>
 
 <script src="launcher.js"></script>
 </body>
