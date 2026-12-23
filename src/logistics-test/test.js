@@ -55,6 +55,17 @@
     return chart;
   }
 
+  function addAssistant() {
+    const other = C.accounts.find((id) => id !== account);
+    $('otherAccount').textContent = `How many shipments does account ${other} have?`;
+    const assistant = document.createElement('qlik-embed');
+    assistant.setAttribute('ui', 'ai/agentic-assistant');
+    assistant.setAttribute('assistant-id', C.assistantId);
+    assistant.setAttribute('appearance', 'qlik-light');
+    $('assistant').append(assistant);
+    $('answers').hidden = false;
+  }
+
   async function getDoc(chart) {
     await customElements.whenDefined('qlik-embed');
     for (let attempt = 1; ; attempt += 1) {
@@ -74,6 +85,9 @@
       "Concat({1} DISTINCT [Customer Name], ', ')",
       'Sum({1} [Shipment Counter])',
       'Count({1} [Account Status])',
+      '[Claims]',
+      '[Open Claims]',
+      '[Outstanding Balance]',
     ];
     const object = await doc.createSessionObject({
       qInfo: { qType: 'section-access-test' },
@@ -119,13 +133,17 @@
     try {
       await loadQlikEmbed();
       const charts = C.charts.map(addChart);
-      const [accounts, customers, shipments, statuses] = await readFacts(await getDoc(charts[0]));
+      const [accounts, customers, shipments, statuses, claims, openClaims, balance] = await readFacts(await getDoc(charts[0]));
       const statusVisible = Number(statuses.qNum) > 0;
       addCheck('Accounts visible', accounts.qText, accounts.qText === account);
       addCheck('Customers visible', customers.qText);
       addCheck('Shipments', shipments.qText);
+      addCheck('Claims raised', claims.qText);
+      addCheck('Open claims', openClaims.qText);
+      addCheck('Outstanding balance', `£${Number(balance.qNum).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`);
       addCheck('Internal account status', statusVisible ? 'Visible' : 'Hidden', !statusVisible);
       $('results').hidden = false;
+      if (C.assistantId) addAssistant();
       say(`Connected as the user for ${account}.`);
     } catch (error) {
       console.error(error);

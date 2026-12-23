@@ -5,6 +5,7 @@ window.TEST_CONFIG = {
   appId: '8837342b-8f7c-4afb-8061-2f55f0e30797',
   tokenUrl: '/api/qlik-token',
   embedScript: 'https://cdn.jsdelivr.net/npm/@qlik/embed-web-components@1/dist/index.min.js',
+  assistantId: 'bbb2c50c-c55e-4d65-9d0b-e32733b21dc7', // paste the Qlik Answers assistant's ID between the quotes
   accounts: ['ACC200201', 'ACC100101'],
   charts: [
     '794b431c-8c60-44c6-ad78-200ef4947388',
