@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Section Access test</title>
+<style>
+  body { margin: 0; font: 16px/1.5 Inter, system-ui, sans-serif; color: #54565a; background: #f6f7f8; }
+  header { background: #182745; color: #fff; padding: 16px 24px; }
+  header h1 { margin: 0; font-size: 20px; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+  .card { background: #fff; border: 1px solid #e9e9e9; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+  form { display: flex; flex-wrap: wrap; gap: 16px; align-items: end; }
+  label { display: grid; gap: 4px; font-weight: 600; color: #182745; }
+  select, input, button { font: inherit; padding: 8px 12px; border: 1px solid #8a8c90; border-radius: 4px; }
+  button { background: #267840; border-color: #267840; color: #fff; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: default; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { text-align: left; padding: 8px 12px 8px 0; border-bottom: 1px solid #e9e9e9; overflow-wrap: anywhere; }
+  .pass { color: #267840; font-weight: 700; }
+  .fail { color: #b3261e; font-weight: 700; }
+  .charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+  .charts > div { height: 320px; background: #fff; border: 1px solid #e9e9e9; border-radius: 8px; padding: 12px; }
+  [hidden] { display: none !important; }
+</style>
+<script src="config.js"></script>
+</head>
+<body>
+<header><h1>Section Access test</h1></header>
+<main>
+  <div class="card">
+    <p>Signs in to Qlik as the chosen account's own user, with no Qlik login, and checks what that user can see. The data is synthetic.</p>
+    <form id="form">
+      <label>Account <select id="account"></select></label>
+      <label>Access code <input id="code" type="password" autocomplete="off" required></label>
+      <button id="open">Open account</button>
+      <button id="again" type="button" hidden>Start again</button>
+    </form>
+    <p id="status" role="status"></p>
+  </div>
+  <div class="card" id="results" hidden>
+    <table><thead><tr><th>Check</th><th>What this user sees</th><th>Result</th></tr></thead><tbody id="checks"></tbody></table>
+  </div>
+  <div class="charts" id="charts"></div>
+</main>
+<script src="test.js"></script>
+</body>
+</html>
