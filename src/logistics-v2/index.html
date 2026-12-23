@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Customer Portal</title>
+<script>
+  // Opens the sign-in page, also when the address has no trailing slash.
+  var p = location.pathname.replace(/index\.html$/, '');
+  if (!/\/$/.test(p)) p += '/';
+  location.replace(p + 'launcher.html');
+</script>
+</head>
+<body><p><a href="launcher.html">Open the customer portal</a></p></body>
+</html>

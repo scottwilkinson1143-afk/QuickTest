@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Customer Portal: choose an account</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script>window.PORTAL_PAGE = 'launcher';</script>
+<script src="config.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap topbar-inner">
+    <div class="brand">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#10cfc9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5"/><path d="M12 13v8"/></svg>
+      <span>[Carrier] Customer Portal</span>
+    </div>
+  </div>
+  <div class="demo-banner" role="note">
+    <div class="wrap">This is a demonstrator utilising synthetic data.</div>
+  </div>
+</header>
+
+<main class="wrap main">
+  <div class="title-row">
+    <div>
+      <h1>Sign in to the customer portal</h1>
+      <p class="muted">Each account is a fictional customer with its own Qlik user, so it only ever sees its own data. Pick an account to sign in as its administrator.</p>
+    </div>
+  </div>
+
+  <form class="card signin" id="signin" autocomplete="off">
+    <label for="code">Demo access code</label>
+    <div class="signin-row"><input id="code" type="password" required autocomplete="off" placeholder="Access code"><span class="small muted">You only need to enter it once in this browser tab.</span></div>
+  </form>
+  <div id="status" class="notice" hidden></div>
+  <div id="segments" class="stack-l"></div>
+
+  <footer class="foot small muted">
+    <span>Analytics powered by Qlik Cloud</span>
+    <span>Signing in uses a Qlik user per account, with no Qlik login.</span>
+  </footer>
+</main>
+
+<script src="launcher.js"></script>
+</body>
+</html>
