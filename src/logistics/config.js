@@ -1,30 +1,27 @@
-// Portal settings: UKDemoSaaS, signed in as each account's own Qlik user (OAuth impersonation through /api/qlik-token).
-// Nothing here is secret: the OAuth client secret and the access code are kept in the Azure settings.
+// Portal settings: the anonymous-access Qlik tenant (no sign-in needed).
 (function () {
-  var tenant = {
-    host: 'https://ukdemosaas.eu.qlikcloud.com',
-    clientId: '01a2a22da15c62122231cfa0f0557e1a',
-    // App with Section Access: each account's Qlik user only ever loads its own rows.
-    appId: '8837342b-8f7c-4afb-8061-2f55f0e30797',
-    tokenUrl: '/api/qlik-token',
-    // Qlik Answers assistant shown behind the "Ask" button. Leave empty to hide the button.
-    assistantId: 'bbb2c50c-c55e-4d65-9d0b-e32733b21dc7',
-    // The Explore tab opens this sheet first; it lists the other published sheets as buttons.
-    appSheets: { all: '1a25bdf9-e105-4c1b-b1d4-421e9c7fd1ab', smb: '', ent: '', int: '' },
-    exploreUi: 'analytics/sheet',
-    // "AI summary inputs" feeds the daily summaries and is not for customers.
-    hideSheets: ['13b9c7bd-b2fd-4100-95a5-47c13d98f98b'],
-    // Accounts on the launcher. Only accounts with a Qlik user (Azure setting PORTAL_ACCOUNTS) can sign in;
-    // set ready: false for the others so they show as "coming soon".
-    accounts: [
-      { id: 'ACC100101', name: 'Cobble Lane Books', seg: 'SMB', user: 'Ellie Marsh', title: 'Owner', tenancy: 'SHARED', billing: 'MONTHLY', terms: 30, industry: 'Retail - Books', sites: 1, sla: 0.95, ready: true },
-      { id: 'ACC100102', name: 'Hartley & Finch Ceramics', seg: 'SMB', user: 'Martin Hartley', title: 'Director', tenancy: 'SHARED', billing: 'WEEKLY', terms: 30, industry: 'Homeware - Ceramics', sites: 1, sla: 0.95, ready: true },
-      { id: 'ACC100103', name: 'Northern Pedal Co.', seg: 'SMB', user: 'Jess Whitaker', title: 'Founder', tenancy: 'SHARED', billing: 'MONTHLY', terms: 30, industry: 'Retail - Cycling', sites: 1, sla: 0.95, ready: true },
-      { id: 'ACC100104', name: 'Little Thistle Gifts', seg: 'SMB', user: 'Fiona Grant', title: 'Owner', tenancy: 'SHARED', billing: 'MONTHLY', terms: 30, industry: 'Retail - Gifts', sites: 1, sla: 0.95, ready: true },
-      { id: 'ACC200201', name: 'Meridian Home & Living', seg: 'ENT_ANALYTICS', user: 'Claire Donnelly', title: 'Head of Logistics', tenancy: 'DEDICATED', billing: 'MONTHLY', terms: 30, industry: 'Retail - Home & Furniture', sites: 3, sla: 0.96, ready: true },
-      { id: 'ACC200202', name: 'Calder Health Supplies', seg: 'ENT_ANALYTICS', user: 'Dr Amira Haddad', title: 'Operations Director', tenancy: 'DEDICATED', billing: 'MONTHLY', terms: 30, industry: 'Healthcare - Medical Supplies', sites: 2, sla: 0.97, ready: true },
-      { id: 'ACC300301', name: 'Vantage Electricals Group', seg: 'ENT_INTEGRATION', user: 'Ravi Menon', title: 'Lead Data Engineer', tenancy: 'DEDICATED', billing: 'MONTHLY', terms: 45, industry: 'Retail - Consumer Electronics', sites: 2, sla: 0.955, ready: true }
-    ]
+  var TENANTS = {
+    // Phase 2: anyone can open the portal, no sign-in. Uses an anonymous OAuth client and the app's embed access code.
+    anonymous: {
+      label: 'Anonymous access',
+      authType: 'anonymous',
+      host: 'https://uk-presales-anon.se.qlikcloud.com',
+      clientId: '01a144b83e5e8c200901d7edaab5eef9',
+      accessCode: '1d4f5f09-ca34-401d-a7aa-7e189a14ca16.FvA8-0hvjkeyxRp81y2frKpiUjTeQWEoJ-bIK1yP9mU',
+      appId: '81126425-b54d-4237-81f7-9e5cc176eba9',
+      // Link to the full Qlik app, shown in the page footer.
+      appLink: 'https://uk-presales-anon.se.qlikcloud.com/sense/app/81126425-b54d-4237-81f7-9e5cc176eba9?eac=1d4f5f09-ca34-401d-a7aa-7e189a14ca16.FvA8-0hvjkeyxRp81y2frKpiUjTeQWEoJ-bIK1yP9mU',
+      // "Open the full Qlik app" opens this sheet instead of the app overview (anonymous links cannot carry selections or bookmarks).
+      // The Explore tab (challenger page) embeds the same sheet.
+      // One sheet id for all customer types, or set smb / ent / int to open a different sheet per type.
+      appSheets: { all: '1a25bdf9-e105-4c1b-b1d4-421e9c7fd1ab', smb: '', ent: '', int: '' },
+      // The Explore tab embeds that sheet: 'classic/app' (full Qlik sheet with its menus) or 'analytics/sheet' (lighter, nebula charts only).
+      exploreUi: 'analytics/sheet',
+      // Sheet ids to leave out of the Explore tab's sheet buttons (published sheets are listed automatically).
+      hideSheets: []
+      // If this app's chart or master measure ids differ from the UKDemoSaaS app, add
+      // objects: { ... } and/or measures: { ... } here with only the ids that differ.
+    }
   };
 
   var shared = {
@@ -68,55 +65,31 @@
     }
   };
 
-  var c = {};
+  var name = 'anonymous';
+  var t = TENANTS[name], c = {};
   Object.keys(shared).forEach(function (k) { c[k] = shared[k]; });
-  Object.keys(tenant).forEach(function (k) { c[k] = tenant[k]; });
-  c.tenant = 'ukdemosaas';
-  c.anonymous = false;
+  Object.keys(t).forEach(function (k) {
+    c[k] = (k === 'objects' || k === 'measures') ? Object.assign({}, shared[k], t[k]) : t[k];
+  });
+  c.tenant = name;
+  c.anonymous = t.authType === 'anonymous';
   window.PORTAL_CONFIG = c;
 
-  // ---------- sign-in ----------
-  // The launcher checks the access code and stores it for this browser tab only (sessionStorage).
-  // Each portal page asks /api/qlik-token for a token for its account; qlik-embed calls getAccessToken
-  // again by name whenever the token runs out.
-  var KEY = 'portalSignIn';
-  var auth = window.PORTAL_AUTH = {
-    get: function () { try { return JSON.parse(sessionStorage.getItem(KEY) || 'null'); } catch (e) { return null; } },
-    set: function (v) { sessionStorage.setItem(KEY, JSON.stringify(v)); },
-    clear: function () { sessionStorage.removeItem(KEY); },
-    request: function (account, code) {
-      return fetch(c.tokenUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account: account, code: code }) })
-        .then(function (r) {
-          return r.json().catch(function () { return null; }).then(function (b) {
-            if (!r.ok || !b || !b.accessToken) { var e = new Error((b && b.error) || 'The sign-in service did not answer properly (' + r.status + ').'); e.status = r.status; throw e; }
-            return b;
-          });
-        });
-    }
-  };
-  window.getAccessToken = function () {
-    var s = auth.get();
-    if (!s || !s.account || !s.code) { location.replace('launcher.html'); return Promise.reject(new Error('Not signed in')); }
-    // Use the token the launcher already fetched, once, while it is still fresh.
-    if (s.token && s.expires > Date.now() + 60000) { var t = s.token; delete s.token; auth.set(s); return Promise.resolve(t); }
-    return auth.request(s.account, s.code).then(function (b) { return b.accessToken; }, function (e) {
-      if (e.status === 401 || e.status === 403) { auth.clear(); location.replace('launcher.html?signin=expired'); }
-      throw e;
-    });
-  };
-
-  // Portal pages only: load qlik-embed for the signed-in account. The launcher needs no Qlik session.
-  if (window.PORTAL_PAGE === 'launcher') return;
-  var s0 = auth.get(), want = (location.hash || '').replace('#', '');
-  if (!s0 || !s0.account || (want && want !== s0.account)) { location.replace('launcher.html'); return; }
-  if (!want) history.replaceState(null, '', '#' + s0.account);
+  // Load qlik-embed for the chosen tenant.
   var s = document.createElement('script');
   s.crossOrigin = 'anonymous';
   s.type = 'application/javascript';
   s.src = 'https://cdn.jsdelivr.net/npm/@qlik/embed-web-components@1/dist/index.min.js';
   s.setAttribute('data-host', c.host);
   s.setAttribute('data-client-id', c.clientId);
-  s.setAttribute('data-auth-type', 'Oauth2');
-  s.setAttribute('data-get-access-token', 'getAccessToken');
+  if (c.anonymous) {
+    s.setAttribute('data-auth-type', 'anonymous');
+    s.setAttribute('data-access-code', c.accessCode);
+  } else {
+    s.setAttribute('data-auth-type', 'Oauth2');
+    s.setAttribute('data-redirect-uri', c.redirectUri);
+    s.setAttribute('data-access-token-storage', 'session');
+    s.setAttribute('data-auto-redirect', 'true');
+  }
   document.head.appendChild(s);
 })();
